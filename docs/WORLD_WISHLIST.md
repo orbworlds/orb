@@ -695,6 +695,45 @@ Scouted in October 2026; the ones that played in Orb's frame are in Explore now.
   Me** (a Thanksgiving turkey game) refuse a frame. A source to mine: ZeshenTian/ai-worlds-tracker,
   a playable feed of over 1,600 AI-made 3D worlds, synced daily.
 
+- **Scouted on 28 November 2026** (29 new topics in the three.js forum's Showcase, a dozen game-like
+  Show HN posts, GitHub and six new entries on aiarcade.games; the run started twelve hours late).
+  Added: **Rainline** (marginsystems's arcade drift through the rain: a white coupe along a wooded
+  coast highway, through tunnels and over a suspension bridge, scoring every slide past the traffic;
+  MIT, with CC0 and CC BY assets credited in its ASSETS.md; hosted, its TypeScript served with the
+  types stripped; it draws only a frame or so a second on the test machine's software renderer, so
+  it wants a look on a real GPU), **Hoppy Trails** (dlebech's alpine puzzle hike with a border
+  collie: herd sheep, follow smells and find the three hidden mountain inns; MIT-0, hosted, with
+  touch controls for phones) and **Torfæra Iceland** (nnkj5qqkft-tech's Icelandic formula off-road
+  buggy: black-sand faces, rock gardens, mud and rivers, from a beginners' course to the
+  championship; hosted, no license). Held: **Seek and Find with Tea in Hand** (Artie Nova's town
+  built from 1,056,091 stitches, a twelve-minute walk in six acts with a song: it allows a frame but
+  was still loading at 94% after two minutes here, for another try), **Klio** (nikb12e/klio, history
+  learned by leading a clan through it, an open-source 3D strategy game, MIT: it refuses a frame,
+  and its page is made by its own build script, so it needs that build before it can be hosted)
+  **Knee Down** (one of LeeHongji's four single-file games on Last Light Arcade, MIT: a pixel-art
+  motorbike road race, not tried past its countdown) and **Skybound: The Last Light** (云海灯塔,
+  whgm6q4zwp-cloud's third-person glide between floating islands above a sea of clouds to light a
+  lighthouse again, made with three.js and VRoid Studio: beautiful, and it draws in Orb's frame, but
+  its code and content are all rights reserved, so it can only be embedded, and it runs at a quarter
+  of a frame a second on the test machine, too slow to play or record here; for a real GPU). Left
+  out: Paper Sky Rally (paper planes over a plain city of blocks), Kinetic Courier (a grapple-hook
+  time trial over grey blocks), Groundtruth (any real city from OpenStreetMap to walk, drive or
+  steal a car in: GTA-style), the Shibuya Scramble Crossing diorama (a crowd behind panels), Jelly
+  Crab (a beach diorama to turn), Far Worlds (a co-op voxel RPG behind its launcher page), Parc de
+  Clairbois (a cozy wildlife park manager on a plain map), Wulin Heroes (a wuxia action RPG behind
+  its character creator), Airport Manager (it stayed black), Maze Run, Misteri Leang-Leang, Cheese
+  Roll and Weltenbummler (plain), Mamar Rasta (a Dhaka bus game behind menus), Hold the Home (zombie
+  defence), ProjectMOTO (a motocross physics prototype), Endless multiplayer Backrooms, Lunexus
+  Online (an MMORPG), Theft Simulator (shoplifting), Formula Nights (F1 circuits to look at), Europa
+  Clipper (a mission story), SupaEco (a small business's neighbourhood), The Tasting Room (a whisky
+  brand's bar), portfolios, editors and tools, and from aiarcade.games Dusk Depths (a submarine
+  attack), Jet Arm (a fighter jet with missiles), Last Watch (a wave shooter), Grand Tel Aviv
+  (GTA-style) and Turbo Pals Grand Prix (a kart racer like those in Explore). **Jingxin Mountain
+  Temple** and its Chapel (quiet multiplayer spaces), **Tropical Isle** (a living miniature island),
+  **Harmattan: Rapid Response** (drone rescues over a 3D city), **Sendline** (mountain-bike dirt
+  jumps filmed by a chase drone, on vibearcade.com), **Novalith** (tonight's sky, then a flight
+  there) and **Flokk Hunter** (a stealth game about surveillance cameras) refuse a frame.
+
 ## Embeds we would add if their sites allowed it
 
 These refuse to load in a frame (`X-Frame-Options` or `frame-ancestors`). Asking their authors to
@@ -705,7 +744,7 @@ Labs, Still Night, Tidebreaker, Operation Elsewhere, Heatsink, Junkyard King, Cl
 Michi, Claude of Tanks, GTA Kenny City, Wyrmhole, The Aviator, Engine-X, HarbourLine, SKYWAKE,
 Stovetop, Vizbite, Cake Farm, Akira Toriyama's drawing room, Collection of Beauty, Tour du Pain, Mini Racing,
 Threshold, Hong Kong Birthday Patrol, Tangle, Omnistew, AH NAH TRAH, Clayground, Bellripple, DailyPlay Rally,
-Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
+Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
 
 Three refuse a frame but are MIT on GitHub, yet are too big for a world (200 MB and 10 MB a file since, `FILE_LIMITS` in
 `src/server/files.ts`) and need a Vite build: **False Earth** (momentchan/false-earth: an astronaut

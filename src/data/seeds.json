@@ -5149,5 +5149,82 @@
       "author_url": "https://github.com/GabeisRandom",
       "made_with": "three.js, with original music"
     }
+  },
+  {
+    "id": "aw-rainline",
+    "name": "Rainline",
+    "description": "Drift a white coupe through the rain along a wooded coast highway, through tunnels and over a suspension bridge, scoring every slide past the traffic.",
+    "kind": "external",
+    "external_url": "https://rainline.openwebarcade.com/",
+    "source_url": "https://github.com/marginsystems/rainline",
+    "author_name": "marginsystems",
+    "tags": [
+      "game",
+      "keyboard"
+    ],
+    "verified": false,
+    "featured": 60,
+    "thumb_url": "/seeds/aw-rainline.webp",
+    "native": {
+      "license": "MIT"
+    },
+    "origin": {
+      "post_url": "https://github.com/marginsystems/rainline",
+      "platform": "github",
+      "posted_at": "2026-11-27",
+      "handle": "marginsystems",
+      "author_url": "https://github.com/marginsystems",
+      "made_with": "three.js and TypeScript"
+    }
+  },
+  {
+    "id": "aw-hoppy-trails",
+    "name": "Hoppy Trails",
+    "description": "Hike an alpine trail with your border collie, herding sheep, tracking smells and solving the puzzles that lead to three hidden mountain inns.",
+    "kind": "external",
+    "external_url": "https://hoppy-trails.netlify.app/",
+    "source_url": "https://github.com/dlebech/hoppy-trails",
+    "author_name": "dlebech",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 59,
+    "thumb_url": "/seeds/aw-hoppy-trails.webp",
+    "native": {
+      "license": "MIT-0"
+    },
+    "origin": {
+      "post_url": "https://github.com/dlebech/hoppy-trails",
+      "platform": "github",
+      "posted_at": "2026-11-28",
+      "handle": "dlebech",
+      "author_url": "https://github.com/dlebech",
+      "made_with": "three.js and cannon-es"
+    }
+  },
+  {
+    "id": "aw-torfaera-iceland",
+    "name": "Torfæra Iceland",
+    "description": "Drive an Icelandic formula off-road buggy up black-sand faces, through rock gardens, mud and rivers, from a beginners' course to the championship.",
+    "kind": "external",
+    "external_url": "https://nnkj5qqkft-tech.github.io/torfaera-iceland/",
+    "source_url": "https://github.com/nnkj5qqkft-tech/torfaera-iceland",
+    "author_name": "nnkj5qqkft-tech",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 58,
+    "thumb_url": "/seeds/aw-torfaera-iceland.webp",
+    "native": {},
+    "origin": {
+      "post_url": "https://github.com/nnkj5qqkft-tech/torfaera-iceland",
+      "platform": "github",
+      "posted_at": "2026-11-27",
+      "handle": "nnkj5qqkft-tech",
+      "author_url": "https://github.com/nnkj5qqkft-tech",
+      "made_with": "three.js"
+    }
   }
 ]

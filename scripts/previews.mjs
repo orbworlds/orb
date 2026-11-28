@@ -37,7 +37,7 @@ const QUICK = !!process.env.QUICK;
 // per second), `press` holds keys for stretches of it ([key, from s, to s]). `settle` runs the world that many seconds on the recorder's clock
 // before the first frame kept (default 0.5; for worlds whose intro plays out in game time). A step's `wheel` scrolls once at the middle (to zoom
 // in before recording), and its `look` moves the mouse [dx, dy] px from the middle (to turn a pointer-locked camera). `lead`
-// ({ seconds, hold: [keys] }) walks that long on the recorder's clock with those keys down before the shot settles, for a world too
+// ({ seconds, hold: [keys] }) walks that long on the recorder's clock with those keys down (letting them up after, `hold` keys too) before the shot settles, for a world too
 // slow to walk anywhere in real time. `screenshot` captures the page rather than its canvas (a transparent canvas over a CSS backdrop), and
 // `patch` ([find, replace] in the world's code) lets `setup` reach a world's own state. `company` opens that many more players
 // (Orb's own worlds). `init` runs in the page before its own scripts (to look on as a world loads). `scale` draws the page at that many device pixels per CSS pixel
@@ -982,6 +982,20 @@ const SHOTS = {
   // AURELIA: looking slowly across the misty valley at sunrise, its lake and the stone viaduct on the hill ("Take
   // control" ends its tour; a drag turns the camera, as flying forward hardly moves it in four seconds)
   'ext-aurelia': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 50000, steps: [{ click: [1204, 774], wait: 4000 }], settle: 1, drag: swing(220, 0, 640, 400) },
+  // Hoppy Trails: the hiker striding up the meadow toward the pines and snowy peaks, the border collie trotting alongside
+  'aw-hoppy-trails': { viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 40000, steps: [{ click: [640, 492], wait: 5000 }], settle: 2, hold: ['w'] },
+  // Torfæra Iceland: the buggy pulling away from the start gate of the beginners' stage across the black sand (Play,
+  // then the first stage)
+  'aw-torfaera-iceland': {
+    viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 25000, steps: [{ click: [204, 236], wait: 4000 }, { click: [320, 250], wait: 10000 }],
+    settle: 5, press: [['w', 0, 4.6]], crf: [40, 28],
+  },
+  // Rainline: the coupe running on along the wet coast highway in the rain, past the traffic (Enter, then Drive; three
+  // seconds on the throttle first, then it coasts: held on, it can catch the traffic ahead, which comes at random)
+  'aw-rainline': {
+    viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 40000, steps: [{ click: [192, 598], wait: 3000 }, { click: [190, 596], wait: 15000 }],
+    lead: { seconds: 3, hold: ['w'] }, settle: 4, crf: [43, 27],
+  },
 };
 
 /** Runs in every frame before its scripts: a clock that only moves when the recorder says so. */
