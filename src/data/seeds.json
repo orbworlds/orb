@@ -5226,5 +5226,79 @@
       "author_url": "https://github.com/nnkj5qqkft-tech",
       "made_with": "three.js"
     }
+  },
+  {
+    "id": "aw-flight-of-the-fenghuang",
+    "name": "Flight of the Fenghuang",
+    "description": "Fly a phoenix past hanging isles and through drifting mist, threading fire rings, lighting beacons and catching sky lanterns on the way to Heaven's Gate.",
+    "kind": "external",
+    "external_url": "https://yc-e.github.io/flight-of-the-fenghuang/",
+    "source_url": "https://github.com/yc-e/flight-of-the-fenghuang",
+    "author_name": "yc-e",
+    "tags": [
+      "game",
+      "keyboard"
+    ],
+    "verified": false,
+    "featured": 61,
+    "thumb_url": "/seeds/aw-flight-of-the-fenghuang.webp",
+    "native": {},
+    "origin": {
+      "post_url": "https://github.com/yc-e/flight-of-the-fenghuang",
+      "platform": "github",
+      "posted_at": "2026-11-28",
+      "handle": "yc-e",
+      "author_url": "https://github.com/yc-e",
+      "made_with": "three.js"
+    }
+  },
+  {
+    "id": "aw-bhasma",
+    "name": "Bhasma",
+    "description": "Fight your way through ancient Karnataka in thirteen levels, from a cremation ground by the sea and the Ghat rainforest to Hampi's boulder hills and a ridge above the clouds.",
+    "kind": "external",
+    "external_url": "https://abhishekraok.github.io/bhasma/",
+    "source_url": "https://github.com/abhishekraok/bhasma",
+    "author_name": "abhishekraok",
+    "tags": [
+      "game",
+      "action",
+      "keyboard"
+    ],
+    "verified": false,
+    "featured": 60,
+    "thumb_url": "/seeds/aw-bhasma.webp",
+    "origin": {
+      "post_url": "https://github.com/abhishekraok/bhasma",
+      "platform": "github",
+      "posted_at": "2026-11-22",
+      "handle": "abhishekraok",
+      "author_url": "https://github.com/abhishekraok",
+      "made_with": "three.js, everything procedural"
+    }
+  },
+  {
+    "id": "ext-orbit",
+    "name": "ORBIT",
+    "description": "Walk all the way round five small worlds, each with its own gravity, gathering energy fragments and waking old machines to open the gate to the next.",
+    "kind": "external",
+    "external_url": "https://orbit.naerdev.ch/",
+    "source_url": "https://github.com/NandoErniDev/orbit",
+    "author_name": "NandoErniDev",
+    "tags": [
+      "game",
+      "keyboard"
+    ],
+    "verified": false,
+    "featured": 59,
+    "thumb_url": "/seeds/ext-orbit.webp",
+    "origin": {
+      "post_url": "https://github.com/NandoErniDev/orbit",
+      "platform": "github",
+      "posted_at": "2026-11-28",
+      "handle": "NandoErniDev",
+      "author_url": "https://github.com/NandoErniDev",
+      "made_with": "three.js, React and TypeScript"
+    }
   }
 ]

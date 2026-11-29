@@ -77,6 +77,30 @@ test('a module written for Vite: imported stylesheets become links, import.meta.
   assert.match(js, /import \{ a \} from '\.\/a\.js'/);
 });
 
+test("a module written for Vite: a package's stylesheets and font packages load from the import map", () => {
+  const js = rewriteModuleForOrb(`import '@fontsource/rozha-one';\nimport "@fontsource/eczar/400.css";\nimport 'leaflet/dist/leaflet.css';\nimport './local.css';\nimport { Map } from 'leaflet';`);
+  assert.doesNotMatch(js, /import\s*['"][^'"]+\.css/);
+  assert.doesNotMatch(js, /import\s*['"]@fontsource/);
+  assert.match(js, /import \{ Map \} from 'leaflet'/);
+  // run it as the page would, with an import map that has leaflet and the fonts but not everything
+  const links = [];
+  const document = { createElement: () => ({}), head: { appendChild: (l) => links.push(l.href) } };
+  const map = { '@fontsource/rozha-one/': 'https://esm.sh/@fontsource/rozha-one@^5.3.0/', '@fontsource/eczar/': 'https://esm.sh/@fontsource/eczar@^5.3.0/' };
+  const resolve = (spec) => {
+    const key = Object.keys(map).find((k) => spec.startsWith(k));
+    if (!key) throw new TypeError(`Failed to resolve module specifier "${spec}"`);
+    return map[key] + spec.slice(key.length);
+  };
+  const run = js.replace(/import \{ Map \} from 'leaflet';?/, '').replaceAll('import.meta.resolve(', 'resolve(').replaceAll('import.meta.url', '"https://orb.test/t/src/main.js"');
+  new Function('document', 'resolve', run)(document, resolve);
+  assert.deepEqual(links, [
+    'https://esm.sh/@fontsource/rozha-one@^5.3.0/index.css',
+    'https://esm.sh/@fontsource/eczar@^5.3.0/400.css',
+    'https://esm.sh/leaflet/dist/leaflet.css',
+    'https://orb.test/t/src/local.css',
+  ]);
+});
+
 test('a module written for Vite: JSON imports and import.meta.glob run in the browser', () => {
   const files = new Set(['src/scenes/full.js', 'src/world/sky.js', 'src/world/sea.js', 'src/world/data.json', 'src/fx/rain.js', 'src/meta.json']);
   const js = rewriteModuleForOrb(

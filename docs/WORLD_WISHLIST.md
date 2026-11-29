@@ -734,6 +734,32 @@ Scouted in October 2026; the ones that played in Orb's frame are in Explore now.
   jumps filmed by a chase drone, on vibearcade.com), **Novalith** (tonight's sky, then a flight
   there) and **Flokk Hunter** (a stealth game about surveillance cameras) refuse a frame.
 
+- **Scouted on 29 November 2026** (a quiet weekend: no new topics in the three.js forum's Showcase,
+  one 3D world on Show HN, GitHub and one new entry on aiarcade.games). Added: **Flight of the
+  Fenghuang** (yc-e's phoenix flight past hanging isles and stone pillars in the mist, threading
+  fire rings, lighting beacons and catching sky lanterns on the way to Heaven's Gate; one
+  self-contained HTML file, hosted, no license), **Bhasma** (abhishekraok's souls-like through
+  ancient Karnataka in thirteen levels, from the Sunken Kalyani to Badami, Hampi and a summit above
+  the clouds, everything procedural; MIT, but embedded: it goes from level to level by reloading
+  itself with `?level=N`, which Orb's frame can't follow, so hosted only the level it opens on would
+  play) and **ORBIT** (NandoErniDev's walk round five small worlds, each with its own gravity; its
+  React and TSX need a build, so it is embedded). Bhasma's fonts are npm packages its code imports
+  (`import '@fontsource/eczar'`), which stopped the whole page when hosted: the importer now loads
+  the stylesheets a module imports from packages from the import map, which hosting Bhasma will also
+  need. Held: **Fairway** (3ytem: a traveller on a sandy track under red cliffs and a waterfall,
+  already beautiful, but at "stage 1 (foundations)" on a test ground; for a later look). Left out:
+  Library of Babel (Borges's endless library of hexagonal rooms to wander with others: warm, but
+  every room alike), Bharat Simulator (an Indian off-road driving simulator on a plain test road),
+  Daily Driver Racing (2000s family cars on a plain test pad), Laojia (a model of a Chinese hometown
+  courtyard to look round at four times of day), Wind-Up Crew (a small party arena with bots), NOKTA
+  Climate Quest (a campus learning game behind a 15-question pre-test), SK8R (a skating game
+  starring Sonic), Junior Astronaut (a kids' Mars mission behind menus), Starseed Valley (a plain
+  endless runner), Neuron Lab (an explainer of a nerve impulse), Repopolis (a GitHub repository as a
+  city), World Kit (a building kit), the Sino-Italian opera exhibition (a scrolling page), Block
+  Brawlers (its page is a readme), The Unbroken Debt (survival horror), Show HN's daily puzzles and
+  quizzes, and Dusk Rotor on aiarcade.games (a gunship firing rockets down a city's avenues). None
+  refused a frame.
+
 ## Embeds we would add if their sites allowed it
 
 These refuse to load in a frame (`X-Frame-Options` or `frame-ancestors`). Asking their authors to

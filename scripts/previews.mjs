@@ -996,6 +996,18 @@ const SHOTS = {
     viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 40000, steps: [{ click: [192, 598], wait: 3000 }, { click: [190, 596], wait: 15000 }],
     lead: { seconds: 3, hold: ['w'] }, settle: 4, crf: [43, 27],
   },
+  // Flight of the Fenghuang: the phoenix diving through a fire ring and on between the stone pillars in the mist
+  // ("Take flight", then T, its autopilot, which steers it through the rings)
+  'aw-flight-of-the-fenghuang': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 25000, steps: [{ click: [92, 536], wait: 8000 }, { key: 't', wait: 3000 }], settle: 2 },
+  // Bhasma: Badami, the red sandstone gorge round a jade lake, played by its own playtest bot (`?demo`, which walks the
+  // level's real route; the default two frames a step keep its resolution governor at 60 a second)
+  'aw-bhasma': { query: 'demo&level=8', viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 45000, settle: 8, crf: [45, 31] },
+  // ORBIT: the astronaut walking over the curve of Verdant, the forest world, under the stars (New expedition, then
+  // onto the surface)
+  'ext-orbit': {
+    viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 25000, steps: [{ click: [114, 500], wait: 4000 }, { click: [990, 644], wait: 12000 }],
+    settle: 1, hold: ['w'], crf: [54, 34],
+  },
 };
 
 /** Runs in every frame before its scripts: a clock that only moves when the recorder says so. */

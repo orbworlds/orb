@@ -342,10 +342,21 @@ export function rewriteModuleForOrb(js: string, at?: { path: string; files: Read
   }
   return js
     .replace(/(\bimport\s+[\w$\s{},*]+?\s+from\s*(["'])[^"'\n]+\.json\2)(?!\s*(?:with|assert)\b)/g, `$1 with { type: 'json' }`)
-    .replace(/\bimport\s*(["'])([^"'\n]+\.css)\1\s*;?/g, (_all, _q: string, href: string) =>
-      `(() => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(${JSON.stringify(href)}, import.meta.url).href; document.head.appendChild(l); })();`,
-    )
+    // A font package (`import '@fontsource/eczar'`) is a stylesheet: its index.css.
+    .replace(/\bimport\s*(["'])(@fontsource(?:-variable)?\/[\w.-]+)\1\s*;?/g, (_all, _q: string, pkg: string) => stylesheet(`${pkg}/index.css`))
+    .replace(/\bimport\s*(["'])([^"'\n]+\.css)\1\s*;?/g, (_all, _q: string, href: string) => stylesheet(href))
     .replace(/\bimport\.meta\.env\b/g, `({ MODE: 'production', PROD: true, DEV: false, SSR: false, BASE_URL: './' })`);
+}
+
+/**
+ * Code adding a stylesheet a module imports, as a bundler would have: a file of the world's beside the module, or a
+ * package's (`'pkg/x.css'`) at its address in the page's import map (esm.sh when the map has no entry for it).
+ */
+function stylesheet(href: string): string {
+  const url = /^(\.{1,2}\/|\/|[a-z][\w+.-]*:)/i.test(href)
+    ? `new URL(${JSON.stringify(href)}, import.meta.url).href`
+    : `(() => { try { return import.meta.resolve(${JSON.stringify(href)}); } catch { return ${JSON.stringify(`https://esm.sh/${href}`)}; } })()`;
+  return `(() => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ${url}; document.head.appendChild(l); })();`;
 }
 
 /** Where three.js and its addons load from: jsdelivr, in the version package.json names. */
