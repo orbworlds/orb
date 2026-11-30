@@ -1,5 +1,5 @@
 // POST /api/uploads/model — a 3D model attached to a chat message (a .glb, .gltf, .fbx, .obj or .stl
-// of up to 10 MB), sent in parts: each part's bytes as the body (application/octet-stream, at most
+// of up to 25 MB), sent in parts: each part's bytes as the body (application/octet-stream, at most
 // 4 MB) → { sha, size }; then { parts: [sha, …], name } as JSON → the model { sha, name, type, size },
 // which the build request names (`models`) to put it in the world as models/<name> (src/server/uploads.ts).
 // 400 missing_part, 413 too_big, 415 unsupported_type or gltf_files; 90 requests an hour (180 from one address).

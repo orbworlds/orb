@@ -377,6 +377,12 @@ there and only there (each checks `github.repository`): CI on every pull request
 GitHub sync, the kit's publishing and the org. Their secrets are that repository's: `ORB_APP_KEY`,
 `ORB_LAB_URL`, `NPM_TOKEN`, and the variable `ORB_APP_ID`.
 
+A contributor's pull request there is taken by bringing its change into this repository in a commit
+whose message has a line `Public-PR: <number>`: publishing (`scripts/publish-public.mjs`) has the app
+merge that pull request there first, so it shows as merged by the bot and no person's account
+appears, then publishes over it. Never merge one there by hand: a person shows, and publishing stops
+until the change is brought in here.
+
 For now the work itself happens in a private repository, `orbworlds/orb-private`, which keeps the
 history and the pull requests: on every push to its `main`, [`public.yml`](../.github/workflows/public.yml)
 (the one workflow that runs only there) has [`scripts/publish-public.mjs`](../scripts/publish-public.mjs)

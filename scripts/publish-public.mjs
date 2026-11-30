@@ -9,6 +9,10 @@
 // Left out: this workflow (.github/workflows/public.yml) and anything git ignores. The other
 // workflows go along and run only there (each checks github.repository). ORB_PUBLIC_REPO names the public repository (orbworlds/orb); it is never
 // the repository this runs from.
+//
+// A contributor's pull request there is brought into this repository by a commit whose message has a
+// line "Public-PR: <number>": the app merges that pull request there first (so it shows as merged,
+// by the bot, never a person), then publishes over it as usual.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -23,7 +27,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const here = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
 
 /** Lines that name people or sessions: trailers (Co-authored-by, Signed-off-by, Reviewed-by…), sessions. */
-const TRAILER = /^([\w-]+-by|claude-session|cursor-session):/i;
+const TRAILER = /^([\w-]+-by|claude-session|cursor-session|public-pr):/i;
 /** Titles GitHub writes for merges, which name the branch's owner ("Merge pull request #3 from someone/branch"). */
 const MERGE_TITLE = /^(Merge pull request #\d+ from \S+|Merge branch '[^']*'( of \S+)?( into \S+)?|Merge remote-tracking branch '[^']*')\s*$/i;
 
@@ -94,13 +98,33 @@ const gh = api(app.token);
 const { git, commit } = gitAs(app);
 const info = await gh('GET', `/repos/${REPO}`);
 if (info.status === 404) throw new Error(`${REPO} doesn't exist (or the app can't see it).`);
+// The public repository's pull requests this change brings in, merged there by the app first (the way it allows).
+const taken = new Set();
+for (const n of [...here('log', '-1', '--format=%B').matchAll(/^public-pr:\s*#?(\d+)\s*$/gim)].map((m) => Number(m[1]))) {
+  const { data: pr } = await gh('GET', `/repos/${REPO}/pulls/${n}`);
+  if (pr?.merged && pr.merge_commit_sha) taken.add(pr.merge_commit_sha);
+  if (pr?.state !== 'open') continue;
+  for (const method of ['squash', 'rebase', 'merge']) {
+    try {
+      const { data } = await gh('PUT', `/repos/${REPO}/pulls/${n}/merge`, { merge_method: method });
+      taken.add(data.sha);
+      console.log(`${REPO}#${n}: merged`);
+      break;
+    } catch (e) {
+      if (!/ 405 /.test(e instanceof Error ? e.message : '')) {
+        console.error(`${REPO}#${n}: ${e instanceof Error ? e.message : e}`);
+        break;
+      }
+    }
+  }
+}
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'orb-public-'));
 // GitHub answers an empty repository's commits with 409
 const empty = !info.data.size && (await gh('GET', `/repos/${REPO}/commits?per_page=1`).catch(() => ({ status: 409 }))).status !== 200;
 if (!empty && !process.argv.includes('--force')) {
   // a change merged there (a contributor's pull request) would be undone by publishing over it
   const head = (await gh('GET', `/repos/${REPO}/commits/main`)).data;
-  if (!/orbworlds\[bot\]@users\.noreply\.github\.com$/.test(head?.commit?.author?.email ?? '')) {
+  if (!/orbworlds\[bot\]@users\.noreply\.github\.com$/.test(head?.commit?.author?.email ?? '') && !taken.has(head?.sha)) {
     throw new Error(`${REPO} has a change that wasn't published from here (${head?.sha?.slice(0, 7)}: ${(head?.commit?.message ?? '').split('\n')[0]}). Bring it into this repository first, then publish again (--force publishes over it).`);
   }
 }

@@ -1,7 +1,7 @@
 // A video attached to a chat message is too big to travel in the build request: the page sends it
 // first (POST /api/uploads) and the request names it, so a build can put it in the world's files
 // (./agent/photos.ts). Only when it's small: one request takes at most Vercel's 4.5 MB.
-// A 3D model (a .glb, .gltf, .fbx, .obj or .stl, up to a world file's 10 MB) comes the same way, in
+// A 3D model (a .glb, .gltf, .fbx, .obj or .stl, up to a world file's 25 MB) comes the same way, in
 // parts of up to 4 MB that are put together once all have arrived (POST /api/uploads/model).
 
 import { MODEL_TYPES, VIDEO_TYPES, type ModelType } from '@/lib/engine/prompt';
