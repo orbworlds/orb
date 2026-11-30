@@ -1008,6 +1008,25 @@ const SHOTS = {
     viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 25000, steps: [{ click: [114, 500], wait: 4000 }, { click: [990, 644], wait: 12000 }],
     settle: 1, hold: ['w'], crf: [54, 34],
   },
+  // Gratflug: gliding past the cliff at Mürren over the Lauterbrunnen valley, real swisstopo terrain (its own link
+  // to the Mürrenfluh course, then "Play on screen"; it glides on by itself)
+  'ext-gratflug': { query: 'kurs=muerrenfluh', viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 40000, steps: [{ click: [146, 420], wait: 15000 }], settle: 1 },
+  // KAGE: the ronin walking down the autumn valley between the red maples, towards the torii and the next duel
+  // (Play Singleplayer)
+  'ext-kage': { viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 30000, steps: [{ click: [178, 548], wait: 12000 }], settle: 1, hold: ['w'] },
+  // World Cup Soccer 26: a match under way in the packed stadium (Play, a team picked and the anthems skipped with
+  // Space; the computer plays both sides while no key is down)
+  'ext-world-cup-soccer-26': {
+    viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 20000,
+    steps: [{ click: [640, 510], wait: 3000 }, ...Array(3).fill({ key: 'Space', wait: 3000 }), { wait: 3000 }, ...Array(3).fill({ key: 'Space', wait: 3000 }), { wait: 3000 }],
+    settle: 1, crf: [42, 27],
+  },
+  // Lighthouse Passage: the tugboat driving through the storm sea past the lighthouse island, the camera swinging
+  // round it (its control panel is page, not picture)
+  'ext-lighthouse-passage': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 30000, settle: 1, hold: ['w'], drag: swing(160, 0, 640, 400), crf: [48, 32] },
+  // Fogbound Trail: the traveller walking the misty lakeshore path towards the stone arch, past the lights (a click
+  // to give it the keys)
+  'aw-fogbound-trail': { viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 25000, steps: [{ click: [640, 400], wait: 2000 }], settle: 1, hold: ['w'] },
 };
 
 /** Runs in every frame before its scripts: a clock that only moves when the recorder says so. */

@@ -760,6 +760,39 @@ Scouted in October 2026; the ones that played in Orb's frame are in Explore now.
   quizzes, and Dusk Rotor on aiarcade.games (a gunship firing rockets down a city's avenues). None
   refused a frame.
 
+- **Scouted on 30 November 2026** (seven new topics in the three.js forum's Showcase, Show HN,
+  GitHub and four new entries on aiarcade.games). Added: **Gratflug** (H4R7W16's wingsuit flights
+  down real Swiss gorges and valleys from swisstopo terrain, the Viamala, Mürren over the
+  Lauterbrunnen valley and the Rhine gorge, with courses in France and Texas too, gates or free
+  flight, a parachute and Quest 3 VR; embedded, as hosted it builds addresses on `location.href`,
+  which is `about:srcdoc` in Orb's frame, and stops before take-off: an importer rewrite of `new
+  URL(x, location.href)` to the document's base address would let it be hosted, and it has no
+  license), **KAGE** (VoxenComputers' ronin walking an autumn valley of red maples and torii gates
+  to duels of timing; a TypeScript monorepo with online duels, so it is embedded), **World Cup
+  Soccer 26** (MojoMage's eleven-a-side matches for the 48 national teams in a packed stadium, from
+  the anthems on; one file Orb could host, but it calls itself an unofficial fan game and names real
+  players, so it is embedded from its maker's site rather than copied), **Lighthouse Passage**
+  (pritam1246's tugboat in a storm sea round a lighthouse island, with calm, underwater, dusk and
+  moonlit views; its two models are 34 and 19 MB, over the 10 MB a file Orb takes, so it is
+  embedded) and **Fogbound Trail** (雾中引路, sollschlosser-wq's misty walk along an underground
+  lakeshore, gathering three lights; hosted, no license). Held: **Golden Line** (StarKnightt's
+  endless steam train ride from golden hour to dusk, WebGPU only: for a real GPU), **Northbound**
+  (Santa Game Online: pack five presents, fly the sleigh over Snowbell Hollow and deliver them on
+  foot; free with guest play, but marked a playable prototype; for December, when it's further
+  along) and **Corner Mart** (街角超市, a polished first-person corner shop to run, in Chinese: for a
+  closer look). Left out: Pixel Peaks (a night ski resort diorama from cundi's cabinet of small
+  worlds), Warship Workshop (build a warship and watch it fight), SkyDive Infinity (a plain fall
+  over a cartoon sea), Shadewick (horror), Brik (tools), Singularity Group (a company's site),
+  Tiberava (a city builder behind its founding menus), ChessTopia (chess puzzles on a map of
+  islands), DungeonSlash (2D), Rome in a Day and the IISc campus (maps), the Fishing Game (minigames
+  behind menus), Our Little Planet (in Chinese; its welcome card stayed up here), Auto-Football 3D
+  (one against one on a plain pitch), Greymourn (a dark castle courtyard), Keyzha's mini world (a
+  small HD-2D garden), NEO CITY (a voxel city behind its menu), Tiny Racer GP (plain), Dragonfire
+  (torching a town), Dark Rooms (a boss rush), The Unfinished Hand (sign-in by email), Stillwater
+  (an aquarium to look after; its code isn't public), Red Clay Chase (GTA-style) and two more
+  ModelBehavior kart racers on aiarcade.games. **Banter Camp** (a multiplayer soccer camp) and **3D
+  Frog Frenzy** (on itch.io) refuse a frame.
+
 ## Embeds we would add if their sites allowed it
 
 These refuse to load in a frame (`X-Frame-Options` or `frame-ancestors`). Asking their authors to
@@ -770,7 +803,7 @@ Labs, Still Night, Tidebreaker, Operation Elsewhere, Heatsink, Junkyard King, Cl
 Michi, Claude of Tanks, GTA Kenny City, Wyrmhole, The Aviator, Engine-X, HarbourLine, SKYWAKE,
 Stovetop, Vizbite, Cake Farm, Akira Toriyama's drawing room, Collection of Beauty, Tour du Pain, Mini Racing,
 Threshold, Hong Kong Birthday Patrol, Tangle, Omnistew, AH NAH TRAH, Clayground, Bellripple, DailyPlay Rally,
-Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
+Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, Banter Camp, 3D Frog Frenzy (on itch.io), and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
 
 Three refuse a frame but are MIT on GitHub, yet are too big for a world (200 MB and 10 MB a file since, `FILE_LIMITS` in
 `src/server/files.ts`) and need a Vite build: **False Earth** (momentchan/false-earth: an astronaut

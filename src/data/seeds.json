@@ -5300,5 +5300,126 @@
       "author_url": "https://github.com/NandoErniDev",
       "made_with": "three.js, React and TypeScript"
     }
+  },
+  {
+    "id": "ext-gratflug",
+    "name": "Gratflug",
+    "description": "Fly a wingsuit down real Swiss gorges and valleys, from the Viamala to Lauterbrunnen, threading gates and bridge arches before you open the parachute.",
+    "kind": "external",
+    "external_url": "https://h4r7w16.github.io/gratflug/",
+    "source_url": "https://github.com/H4R7W16/gratflug",
+    "author_name": "H4R7W16",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/ext-gratflug.webp",
+    "origin": {
+      "post_url": "https://github.com/H4R7W16/gratflug",
+      "platform": "github",
+      "posted_at": "2026-11-29",
+      "handle": "H4R7W16",
+      "author_url": "https://github.com/H4R7W16",
+      "made_with": "three.js, with swisstopo terrain"
+    }
+  },
+  {
+    "id": "ext-kage",
+    "name": "KAGE",
+    "description": "Walk a samurai through an autumn valley of red maples and torii gates, and meet each wandering blade in a duel of timing, guarding and deflecting.",
+    "kind": "external",
+    "external_url": "https://kage-duels.vercel.app/",
+    "source_url": "https://github.com/VoxenComputers/Kage",
+    "author_name": "VoxenComputers",
+    "tags": [
+      "game",
+      "action",
+      "keyboard"
+    ],
+    "verified": false,
+    "featured": 61,
+    "thumb_url": "/seeds/ext-kage.webp",
+    "origin": {
+      "post_url": "https://github.com/VoxenComputers/Kage",
+      "platform": "github",
+      "posted_at": "2026-11-29",
+      "handle": "VoxenComputers",
+      "author_url": "https://github.com/VoxenComputers",
+      "made_with": "three.js and TypeScript"
+    }
+  },
+  {
+    "id": "ext-world-cup-soccer-26",
+    "name": "World Cup Soccer 26",
+    "description": "Pick one of 48 national teams and play a two-half match against the computer in a packed stadium, from the anthems to the final whistle.",
+    "kind": "external",
+    "external_url": "https://mojomage.github.io/world-cup-soccer-26/",
+    "source_url": "https://github.com/MojoMage/world-cup-soccer-26",
+    "author_name": "MojoMage",
+    "tags": [
+      "game",
+      "keyboard"
+    ],
+    "verified": false,
+    "featured": 60,
+    "thumb_url": "/seeds/ext-world-cup-soccer-26.webp",
+    "origin": {
+      "post_url": "https://github.com/MojoMage/world-cup-soccer-26",
+      "platform": "github",
+      "posted_at": "2026-11-29",
+      "handle": "MojoMage",
+      "author_url": "https://github.com/MojoMage",
+      "made_with": "three.js, in a single file"
+    }
+  },
+  {
+    "id": "ext-lighthouse-passage",
+    "name": "Lighthouse Passage",
+    "description": "Steer a little tugboat through a storm sea around a lighthouse island, then calm the water, dive under it or turn the light to dusk or moonlight.",
+    "kind": "external",
+    "external_url": "https://pritam1246.github.io/lighthouse-passage/",
+    "source_url": "https://github.com/pritam1246/lighthouse-passage",
+    "author_name": "pritam1246",
+    "tags": [
+      "world",
+      "keyboard"
+    ],
+    "verified": false,
+    "featured": 60,
+    "thumb_url": "/seeds/ext-lighthouse-passage.webp",
+    "origin": {
+      "post_url": "https://github.com/pritam1246/lighthouse-passage",
+      "platform": "github",
+      "posted_at": "2026-11-29",
+      "handle": "pritam1246",
+      "author_url": "https://github.com/pritam1246",
+      "made_with": "three.js"
+    }
+  },
+  {
+    "id": "aw-fogbound-trail",
+    "name": "Fogbound Trail",
+    "description": "Lead a traveller along a misty underground lakeshore, gathering three lights to light the lamp and pass through the stone arch.",
+    "kind": "external",
+    "external_url": "https://sollschlosser-wq.github.io/fogbound-trail/",
+    "source_url": "https://github.com/sollschlosser-wq/fogbound-trail",
+    "author_name": "sollschlosser-wq",
+    "tags": [
+      "game",
+      "keyboard"
+    ],
+    "verified": false,
+    "featured": 59,
+    "thumb_url": "/seeds/aw-fogbound-trail.webp",
+    "native": {},
+    "origin": {
+      "post_url": "https://github.com/sollschlosser-wq/fogbound-trail",
+      "platform": "github",
+      "posted_at": "2026-11-29",
+      "handle": "sollschlosser-wq",
+      "author_url": "https://github.com/sollschlosser-wq",
+      "made_with": "three.js"
+    }
   }
 ]
