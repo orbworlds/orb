@@ -23,7 +23,7 @@ export const ENTRY = 'index.html';
 
 export const FILE_LIMITS = {
   /** One file (big ones stream out of /api/tree, past Vercel's 4.5 MB response cap). */
-  file: 10_000_000,
+  file: 25_000_000,
   /** All files of a world (open-source games with their models, like Long Wind's 130 MB). */
   total: 200_000_000,
   files: 5000,
