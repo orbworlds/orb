@@ -240,7 +240,7 @@ interface MetaRow {
 }
 
 /** How recent a heartbeat (orb_here) still counts someone as in a world. */
-const LIVE_SECONDS = 90;
+const LIVE_SECONDS = 200; // the heartbeat comes every 90 s (src/components/Shell.tsx): two of them, and some slack
 /** Days a person's newly built world (changed at least once since it began) is "New": in the ranked lists, with a badge. */
 export const FRESH_DAYS = 2;
 const FRESH = `((w.owner_user is not null or w.owner_device is not null) and w.version > 1 and w.created_at > now() - interval '${FRESH_DAYS} days')`;

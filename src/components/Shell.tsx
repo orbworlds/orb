@@ -321,7 +321,7 @@ export default function Shell({
       void api.here(hereId).catch(() => {});
     };
     beat();
-    const t = setInterval(beat, 45_000);
+    const t = setInterval(beat, 90_000);
     document.addEventListener('visibilitychange', beat);
     const gone = () => navigator.sendBeacon?.('/api/here', new Blob([JSON.stringify({ worldId: null })], { type: 'application/json' }));
     window.addEventListener('pagehide', gone);

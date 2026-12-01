@@ -1,5 +1,5 @@
 // POST /api/here { worldId } — "I'm in this world" (a public one on screen), the heartbeat a visible
-// page sends every 45 s while a world is open; { worldId: null } when it isn't any more → { ok }.
+// page sends every 90 s while a world is open; { worldId: null } when it isn't any more → { ok }.
 // Explore shows how many are in each world right now (WorldCard.live).
 import { getViewer } from '@/server/auth';
 import { clientIp, handle, json, readJson } from '@/server/http';

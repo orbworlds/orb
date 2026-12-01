@@ -782,7 +782,7 @@ session cookie (same-origin). Errors: `{ error: string, message?: string, retryA
 | `POST /api/move/passkey` | `{ kind: 'signin'\|'signup', name?, to }` | `{ url }` of the passkey home's `/move` (sets the state cookie) |
 | `GET /api/github/login` → GitHub → `GET /api/github/callback` | | redirects to `/#gh_token=…` (only if OAuth configured), which the page gives to `POST /api/me/github` |
 | `POST /api/admin/worlds/:id` | header `x-admin-token`; `{ verified?, featured? }` | `{ ok: true }` |
-| `POST /api/here` | `{ worldId }` (null: left) | `{ ok }`: "I'm in this world", sent every 45 s while a public world is on screen (and null when it no longer is); a world's cards count who did in the last 90 s (`live`) |
+| `POST /api/here` | `{ worldId }` (null: left) | `{ ok }`: "I'm in this world", sent every 90 s while a public world is on screen (and null when it no longer is); a world's cards count who did in the last 200 s (`live`) |
 | `POST /api/admin/credits` | header `x-admin-token`; `{ handle, credits, ref }` | `{ given, wallet }`: gifts the account (or the guest, by its device's handle) bonus credits (they build but can't be cashed out), once per `ref` |
 | `POST /api/events` | `{ sent, mobile?, device?, events: [{ name, t, session, path?, world?, props?, ref? }] }` (≤ 50 events; `t` and `sent` are the browser's epoch ms) | always 200 `{ accepted }` (see Analytics below) |
 
