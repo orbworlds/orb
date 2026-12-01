@@ -1027,20 +1027,6 @@ const SHOTS = {
   // Fogbound Trail: the traveller walking the misty lakeshore path towards the stone arch, past the lights (a click
   // to give it the keys)
   'aw-fogbound-trail': { viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 25000, steps: [{ click: [640, 400], wait: 2000 }], settle: 1, hold: ['w'] },
-  // Emerald Dash: the delivery van driving up Westlake Avenue in the rain at blue hour (Explore: no clock)
-  'aw-emerald-dash': { viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 25000, steps: [{ click: [456, 434], wait: 15000 }], settle: 2, hold: ['w'], crf: [48, 32] },
-  // Roshanpur: the doorway's diyas lit for Diwali, then a step back to the glowing house, its rangoli and string
-  // lights (Enter Roshanpur, then E twice to light them)
-  'ext-roshanpur': {
-    viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 20000,
-    steps: [{ click: [638, 362], wait: 12000 }, { key: 'e', wait: 3000 }, { key: 'e', wait: 3000 }], settle: 1, press: [['s', 0.3, 2.6]],
-  },
-  // Echoes of Aetheria: the traveller walking up to the star spirit Lumina in the sanctuary's meadow as the camera
-  // turns round them (E turns it; a click gives it the keys)
-  'ext-echoes-of-aetheria': {
-    viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 30000, steps: [{ click: [640, 400], wait: 2000 }], settle: 1,
-    hold: ['e'], press: [['w', 0, 1.5]], crf: [45, 31],
-  },
 };
 
 /** Runs in every frame before its scripts: a clock that only moves when the recorder says so. */

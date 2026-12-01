@@ -793,32 +793,6 @@ Scouted in October 2026; the ones that played in Orb's frame are in Explore now.
   ModelBehavior kart racers on aiarcade.games. **Banter Camp** (a multiplayer soccer camp) and **3D
   Frog Frenzy** (on itch.io) refuse a frame.
 
-- **Scouted on 1 December 2026** (34 new topics in the three.js forum's Showcase, Show HN, GitHub;
-  nothing new on aiarcade.games). Added: **Emerald Dash** (kidwise's delivery van in a true-scale
-  Seattle on a rainy blue-hour evening, built from OpenStreetMap and elevation data, from Lake Union
-  to Pike Place Market and the Space Needle; MIT, hosted; it shows real shops' names, with a
-  not-affiliated notice), **Roshanpur** (abhas_vd's small Indian river town for Diwali, Holi and New
-  Year: light 108 diyas from your doorstep down to the ghats, crackers and a drone show; its code
-  isn't public, so it is embedded) and **Echoes of Aetheria** (蒼穹の残響, hirokawa5867-beep's sanctuary
-  of floating islands to explore with the star spirit Lumina, with times of day and weather; its
-  README asks that it not be reproduced without permission, so it is embedded). Held: **One Tiny
-  Island** (vincentmakes, MIT: a lovely living island diorama with weather, boats and a smoking
-  volcano, to watch rather than enter), **Metro Trip** (swigrid's kids' metro riding on its own
-  through eight low-poly worlds, simple) and **涂色山谷** (hhxpoint's hand-drawn valley of lights: it
-  stayed blank here, for a real GPU). Left out: Pokémon Trail (a fan game), Marble Descent (its menu
-  didn't start a race here), Apex GP (an F1-style racer behind its garage), Velora (a plainer
-  coastal drive), Yingzao (rebuilding the Giant Wild Goose Pagoda brick by brick on a bare plain: a
-  builder), ASCII Wilds (an ASCII-shaded open world, dark), Genesis Isles (a civilisation sim behind
-  panels), Snow Blower Business (pixel art), Block City Pizza Dash and Super City (plain), Pinecourt
-  (a site around a courtyard, its conversations paid), Live From The Moon (a concert film), Tinker
-  Shelf (on a game portal), Mythic Clash (a lane siege), MOVE and Carom (shooters), Lumenals
-  (WebGPU), Queen's Domain Atlas (a game guide's map), the campuses of Valencia and UT Austin
-  (maps), The Human Archive, Living Ukiyo-e, a moonlit homepage, Fable-Kawaii-3D (a dataset of
-  dioramas), portfolios, agency sites, tools and Show HN's puzzles. **Snooker Rivals**, **CatLife
-  3D**, **ALKALIO** (a school chemistry lab), **Spring & Dune** (walkable art exhibitions),
-  **Puttlandia** (a mini-golf nation), **Isle of Maybe**, and **Lost Egg Valley** and **Rift
-  Hunter** (on itch.io) refuse a frame.
-
 ## Embeds we would add if their sites allowed it
 
 These refuse to load in a frame (`X-Frame-Options` or `frame-ancestors`). Asking their authors to
@@ -829,7 +803,7 @@ Labs, Still Night, Tidebreaker, Operation Elsewhere, Heatsink, Junkyard King, Cl
 Michi, Claude of Tanks, GTA Kenny City, Wyrmhole, The Aviator, Engine-X, HarbourLine, SKYWAKE,
 Stovetop, Vizbite, Cake Farm, Akira Toriyama's drawing room, Collection of Beauty, Tour du Pain, Mini Racing,
 Threshold, Hong Kong Birthday Patrol, Tangle, Omnistew, AH NAH TRAH, Clayground, Bellripple, DailyPlay Rally,
-Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, Banter Camp, 3D Frog Frenzy, Lost Egg Valley and Rift Hunter (on itch.io), Snooker Rivals, CatLife 3D, ALKALIO, Spring & Dune, Puttlandia, Isle of Maybe, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
+Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, Banter Camp, 3D Frog Frenzy (on itch.io), and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
 
 Three refuse a frame but are MIT on GitHub, yet are too big for a world (200 MB and 10 MB a file since, `FILE_LIMITS` in
 `src/server/files.ts`) and need a Vite build: **False Earth** (momentchan/false-earth: an astronaut
