@@ -412,7 +412,7 @@ words written, checked inside Orb, and live on orbworlds.com the same day.
    - **Find its code**, even when the post doesn't link it: the site's footer and source, the
      maker's GitHub (search their handle and the world's name), a `github.io` address. Note the
      license (none is fine: `native: {}`).
-   - **Import it locally** the way the minute cron will: run Orb (`ORB_MOCK_AI=1
+   - **Import it locally** the way Orb will after the deploy: run Orb (`ORB_MOCK_AI=1
      ORB_ADMIN_TOKEN=local npx next dev`), `POST /api/admin/seeds` with header
      `x-admin-token: local` and `{ "again": ["<id>"] }`, then open `/w/<id>` and see it draw. When
      codeload.github.com is out of reach from the machine, `git clone` the repository, pack it as
@@ -452,9 +452,10 @@ words written, checked inside Orb, and live on orbworlds.com the same day.
    in (refuses a frame, needs a real GPU, no good video yet, not good enough), so tomorrow's scout
    doesn't look again.
 6. **Ship** as always (AGENTS.md): `npx tsc --noEmit`, `npm run lint`, `npm run test:engine`, push
-   to `main`, `npm run deploy`. Then on orbworlds.com: each new hosted world has become native
-   (`GET /api/worlds/<id>` says `kind: "native"`, within a few minutes of the deploy), opens and
-   draws, and its card plays its video.
+   to `main`, `npm run deploy` (it hosts the new worlds once the deployment is live: "Hosted curated
+   world <id>"; one that fails is tried again by the daily cron). Then on orbworlds.com: each new
+   hosted world has become native (`GET /api/worlds/<id>` says `kind: "native"`), opens and draws,
+   and its card plays its video.
 
 ## Moving to a new domain
 

@@ -390,8 +390,9 @@ async function run() {
     const img = await request('GET', `/api/worlds/${id}/thumb?v=1`);
     check('GET ?v=current → same bytes, image/webp', img.status === 200 && img.headers.get('content-type') === 'image/webp' && img.bytes.equals(WEBP), { status: img.status, type: img.headers.get('content-type'), len: img.bytes.length });
     check('versioned thumb is immutable', /immutable/.test(img.headers.get('cache-control') || '') && /max-age=31536000/.test(img.headers.get('cache-control') || ''), img.headers.get('cache-control'));
+    check('…and the CDN keeps it too', /immutable/.test(img.headers.get('cdn-cache-control') || ''), img.headers.get('cdn-cache-control'));
     const stale = await request('GET', `/api/worlds/${id}/thumb?v=0`);
-    check('other ?v → short max-age', stale.status === 200 && !/immutable/.test(stale.headers.get('cache-control') || '') && /max-age=60/.test(stale.headers.get('cache-control') || ''), stale.headers.get('cache-control'));
+    check('other ?v → short max-age', stale.status === 200 && !/immutable/.test(stale.headers.get('cache-control') || '') && /max-age=60/.test(stale.headers.get('cache-control') || '') && !stale.headers.get('cdn-cache-control'), stale.headers.get('cache-control'));
     const etag = img.headers.get('etag');
     const cached = await request('GET', `/api/worlds/${id}/thumb?v=1`, { headers: { 'if-none-match': etag } });
     check('If-None-Match → 304', cached.status === 304, cached.status);
@@ -685,7 +686,7 @@ async function run() {
     const thumbOther = await request('GET', `/api/worlds/${w.id}/thumb?v=1`);
     check('private thumbnail is 404 for others', thumbOther.status === 404, thumbOther.status);
     const thumbOwner = await request('GET', `/api/worlds/${w.id}/thumb?v=1`, { cookie });
-    check('owner gets the private thumbnail, privately cached', thumbOwner.status === 200 && /private/.test(thumbOwner.headers.get('cache-control') || ''), thumbOwner.headers.get('cache-control'));
+    check('owner gets the private thumbnail, privately cached', thumbOwner.status === 200 && /private/.test(thumbOwner.headers.get('cache-control') || '') && !thumbOwner.headers.get('cdn-cache-control'), thumbOwner.headers.get('cache-control'));
     const storeOther = await store(OTHER, w.id, { op: 'get', key: 'x' });
     check('private store is 404 for others', storeOther.status === 404, storeOther.status);
     const forkOther = await request('POST', `/api/worlds/${w.id}/fork`, { dev: OTHER, body: {} });

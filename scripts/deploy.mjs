@@ -115,3 +115,23 @@ if (state !== 'READY') {
   process.exit(1);
 }
 console.log(`\nREADY: https://${dep.url}${prod ? '  (production → https://orbworld.vercel.app)' : ''}\nBuild log: ${logPath}`);
+
+// New curated open-source worlds (seeds.json, `native`) are hosted now rather than at the daily
+// cron: /api/cron/agent hosts one waiting world per call (public, rate limited; no secret needed).
+if (prod) {
+  for (let i = 0; i < 10; i++) {
+    const res = await fetch('https://orbworld.vercel.app/api/cron/agent', { signal: AbortSignal.timeout(310_000) }).catch((e) => e);
+    if (res instanceof Response && res.status === 429) {
+      await new Promise((r) => setTimeout(r, 1000 * (Number(res.headers.get('retry-after')) || 20)));
+      continue;
+    }
+    const seeds = res instanceof Response && res.ok ? (await res.json().catch(() => null))?.seeds : null;
+    if (!seeds || seeds.error) {
+      console.log(`Hosting curated worlds: ${seeds?.error ?? (res instanceof Response ? `HTTP ${res.status}` : res.message)} (the daily cron tries again)`);
+      break;
+    }
+    for (const id of seeds.converted ?? []) console.log(`Hosted curated world ${id}`);
+    for (const [id, why] of Object.entries(seeds.failed ?? {})) console.log(`Hosting curated world ${id} failed: ${why} (the daily cron tries again)`);
+    if (!seeds.left || !seeds.converted?.length) break;
+  }
+}

@@ -1,7 +1,7 @@
-// POST /api/admin/agent-cron — (admin) schedule the minute backstop for agent jobs inside the
-// database: pg_cron calls /api/cron/agent through pg_net every minute while a build runs (every
-// 10 minutes otherwise), so long jobs keep going with no page open (see the note in that route).
-// Idempotent. GET shows the current schedule.
+// POST /api/admin/agent-cron — (admin) schedule the backstop for agent jobs inside the database:
+// every minute pg_cron looks for a build that needs it (running, but no tick holds it) and only
+// then calls /api/cron/agent through pg_net, so long jobs keep going with no page open (see the
+// note in that route) and Orb isn't woken for nothing. Idempotent. GET shows the current schedule.
 
 import { isAdmin } from '@/server/auth';
 import { error, json } from '@/server/http';
@@ -27,10 +27,12 @@ export async function POST(req: Request): Promise<Response> {
     }
   }
   try {
-    // Only when it has something to do: a build is running (every minute), else every 10 minutes for
-    // the housekeeping (hosting curated worlds). Each call is a function run, and those cost.
+    // Only when there is something to do (each call is a function run, and those cost): a running
+    // job that no tick holds (as idleJobs finds them), or one past the two weeks idleJobs stops.
     const command = `select net.http_get(url := '${url.replace(/'/g, "''")}', timeout_milliseconds := 60000)
-      where exists (select 1 from orb_agent_jobs where status = 'running') or extract(minute from now())::int % 10 = 0`;
+      where exists (select 1 from orb_agent_jobs where status = 'running' and (
+        ((lease_until is null or lease_until < now()) and updated_at < now() - interval '20 seconds')
+        or created_at < now() - interval '14 days'))`;
     const rows = await db.query<{ id: number }>(`select cron.schedule($1, '* * * * *', $2) as id`, [JOB, command]);
     log.schedule = `ok (job ${rows[0]?.id})`;
   } catch (e) {

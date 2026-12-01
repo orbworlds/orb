@@ -1,7 +1,7 @@
 // POST /api/admin/seeds — (admin) host the code of curated open-source worlds that are still
 // embedded by URL (see convertSeeds in src/server/seed.ts). Body { limit? (default 3), again?: ids
 // to import once more }.
-// The minute cron does the same one world at a time, so this is only needed to hurry it.
+// The deploy script and the daily cron do the same (see /api/cron/agent), so this only hurries it.
 
 import { isAdmin } from '@/server/auth';
 import { error, json, readJson } from '@/server/http';

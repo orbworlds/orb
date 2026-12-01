@@ -1,7 +1,7 @@
 // PUT /api/worlds/:id/thumb — owner uploads a thumbnail (raw image/webp|jpeg|png body, ≤ 500 KB).
 // GET /api/worlds/:id/thumb?v= — the image bytes. Versioned URLs (?v = current thumb_version) are
-// immutable and cached for a year; anything else gets a short max-age. External worlds redirect
-// to their curated thumbnail URL.
+// immutable and cached for a year (browsers and the CDN); anything else gets a short max-age.
+// External worlds redirect to their curated thumbnail URL.
 
 import { getViewer } from '@/server/auth';
 import { clientIp, fail, handle, json } from '@/server/http';
@@ -72,6 +72,8 @@ export const GET = handle(async (req: Request, ctx: IdContext) => {
         ? 'public, max-age=31536000, immutable'
         : 'public, max-age=60, s-maxage=60',
   };
+  // Vercel's CDN doesn't go by max-age alone: a versioned public thumbnail is kept there too.
+  if (thumb.isPublic && requested === String(thumb.version)) headers['cdn-cache-control'] = 'public, max-age=31536000, immutable';
   if (etagMatches(req.headers.get('if-none-match'), etag)) return new Response(null, { status: 304, headers });
   return new Response(thumb.bytes, { headers: { ...headers, 'content-length': String(thumb.bytes.byteLength) } });
 });

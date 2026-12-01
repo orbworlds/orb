@@ -44,8 +44,8 @@ If you change a contract, update this file in the same change.
   its source repository, if any). Orb can't read its code, so what's
   typed in its chat starts a new world of one's own from that text; its chat offers **Make something
   like this** (a world of one's own from its name and description). A curated world whose code is
-  open source (`native` in `seeds.json`) is imported from its repository instead and runs from
-  Orb's copy, remixable (a start page from `src/data/seed-pages.ts` when its repository has none
+  open source (`native` in `seeds.json`) is imported from its repository instead (by the deploy
+  that adds it; the daily cron retries one that failed) and runs from Orb's copy, remixable (a start page from `src/data/seed-pages.ts` when its repository has none
   a world can run).
 - **Template**: a hand-crafted starter world — the blank island (`public/templates/blank.html`) and
   Orb Originals (Island, Blocks, Runner, Paint, Room…, `src/lib/templates.ts`), whose code is the
@@ -1032,7 +1032,9 @@ agent works on the world's files with tools (list, read, search, write, edit, lo
 running in the person's browser…) in steps of one model call each, and saves versions of the
 world as it goes; a Cursor agent does the same through the job's files link (§3). The job runs in
 ticks of a few minutes that hand over to each other, so a build goes on for as long as it needs,
-without the page.
+without the page. A tick that died or a hand-over the platform refused is picked up by a page
+watching the build or, with none open, by the database's backstop (pg_cron looks every minute and
+wakes Orb only for such a job, `/api/admin/agent-cron`).
 
 `BuildRequest` = `{ worldId, messages, image?, photos?, videos?, models?, errors?, mode, worldName? }`: the chat
 (earlier turns summarized, a turn's photos as a note), a screenshot of the world, the person's

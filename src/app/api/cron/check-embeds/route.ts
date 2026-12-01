@@ -1,13 +1,15 @@
 // Daily (Vercel Cron, see vercel.json): re-check every curated external world. A site that is down
 // or forbids being embedded (X-Frame-Options / CSP frame-ancestors) is hidden from Explore
-// (broken_at set) and comes back by itself once it works again. Auth: Vercel sends
-// `Authorization: Bearer $CRON_SECRET`.
+// (broken_at set) and comes back by itself once it works again. Then hosts curated open-source
+// worlds still waiting (the deploy script hosts new ones right away; this catches what failed).
+// Auth: Vercel sends `Authorization: Bearer $CRON_SECRET`.
 import { error, json } from '@/server/http';
 import { ready } from '@/server/schema';
 import { sweepJobs } from '@/server/buildjobs';
+import { convertSeeds } from '@/server/seed';
 import { SITE } from '@/lib/site';
 
-export const maxDuration = 120;
+export const maxDuration = 300; // hosting a big open-source world takes a while
 
 const HOST = new URL(SITE).hostname;
 
@@ -51,5 +53,6 @@ export async function GET(req: Request): Promise<Response> {
   for (const r of results) if (r.problem) console.warn(`[orb] external world hidden: ${r.id} — ${r.problem}`);
   // Housekeeping: finished build jobs are only needed for a short while.
   await sweepJobs(db).catch((e) => console.error('[orb] build job sweep failed', e));
-  return json({ checked: rows.length, hidden: results.filter((r) => r.problem) });
+  const seeds = await convertSeeds(db, 2).catch((e) => ({ error: (e as Error).message }));
+  return json({ checked: rows.length, hidden: results.filter((r) => r.problem), seeds });
 }
