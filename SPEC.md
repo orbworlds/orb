@@ -405,6 +405,9 @@ Browser (Next.js client)                              Vercel Functions (Node)   
   (`src/server/buildlimits.ts scripted`).
   Builds on the person's own key (Anthropic, OpenRouter with any model, OpenAI, Cursor) run the
   same way: the key is saved only in their browser, and the job keeps it encrypted while it runs.
+  A Claude plan (Pro, Max) can't be used here: Anthropic doesn't let other apps sign in to one. The
+  same settings point people with a plan to Claude Code instead, which builds on their computer and
+  puts the world on Orb with the kit's `npx orb push` (a world's Download .zip has the `orb.json` for that).
 - Realtime (multiplayer presence/broadcast): Supabase Realtime broadcast channels, connected
   by the parent page on demand and bridged to the world via postMessage.
 
@@ -712,7 +715,7 @@ session cookie (same-origin). Errors: `{ error: string, message?: string, retryA
 | `GET /api/worlds/:id/editors` | (those who may change it) | `TogetherNow` `{ version, editors, makers }`: making it together, as it stands. `makers`: the others at it right now, those building first, each `{ id, name, look: { color, wear }, building }` (`building`: what they asked for, while their build runs) |
 | `POST /api/worlds/:id/editors` | owner: `{ invite: true \| false }`; an account: `{ token }` | `{ invite }`: the invite link's token, made or kept (null: turned off); with a token, `{ world: WorldFull }`, now theirs to change too. 401 `account_required`, 404 `invite_invalid`, 409 `too_many` |
 | `DELETE /api/worlds/:id/editors?user=` | | `{ ok }`: its owner takes someone off; anyone else only leaves |
-| `GET /api/worlds/:id/zip` | | `application/zip`: the world's files (its index.html when it has no tree), for the owner or when it can be remixed; else 404. A visitor's world menu and the owner's Share sheet offer it ("Download .zip") (Orb has no code panel: a world's files change through its builds) |
+| `GET /api/worlds/:id/zip` | | `application/zip`: the world's files (its index.html when it has no tree) and an `orb.json` naming it (`name`, `world`, `url`; other fields of one in its files stay), so `npx orb push` in the unzipped folder sends a new version (its owner) or a remix (anyone else) rather than a separate world; for the owner or when it can be remixed; else 404. A visitor's world menu and the owner's Share sheet offer it ("Download .zip") (Orb has no code panel: a world's files change through its builds) |
 | `GET /api/worlds/:id/versions` | | `{ versions: WorldVersionInfo[] }` |
 | `GET /api/worlds/:id/versions/:v` | | `{ version: number, code: string }` |
 | `POST /api/worlds/:id/fork` | `{ authorName? }` | `{ world: WorldFull }` |

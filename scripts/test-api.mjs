@@ -137,6 +137,19 @@ async function request(method, urlPath, opts = {}) {
 }
 
 const create = (dev, input) => request('POST', '/api/worlds', { dev, body: { code: html('world'), ...input } });
+/** A zip's files (Download .zip) as { path: text }. */
+const unzip = (buf) => {
+  const files = {};
+  for (let i = 0; buf.length >= i + 30 && buf.readUInt32LE(i) === 0x04034b50; ) {
+    const method = buf.readUInt16LE(i + 8);
+    const size = buf.readUInt32LE(i + 18);
+    const at = i + 30 + buf.readUInt16LE(i + 26) + buf.readUInt16LE(i + 28);
+    const data = buf.subarray(at, at + size);
+    files[buf.subarray(i + 30, i + 30 + buf.readUInt16LE(i + 26)).toString('utf8')] = (method === 8 ? zlib.inflateRawSync(data) : data).toString('utf8');
+    i = at + size;
+  }
+  return files;
+};
 const patch = (dev, id, input, cookie) => request('PATCH', `/api/worlds/${id}`, { dev, body: input, cookie });
 const get = (dev, id, cookie) => request('GET', `/api/worlds/${id}`, { dev, cookie });
 const store = (dev, id, body) => request('POST', `/api/worlds/${id}/store`, { dev, body });
@@ -1360,21 +1373,11 @@ async function run() {
     await request('DELETE', `/api/worlds/${sky.id}`, { dev: THIRD });
 
     // Download .zip: every file, for the owner, and for others while the world can be remixed.
-    const unzip = (buf) => {
-      const files = {};
-      for (let i = 0; buf.length >= i + 30 && buf.readUInt32LE(i) === 0x04034b50; ) {
-        const method = buf.readUInt16LE(i + 8);
-        const size = buf.readUInt32LE(i + 18);
-        const at = i + 30 + buf.readUInt16LE(i + 26) + buf.readUInt16LE(i + 28);
-        const data = buf.subarray(at, at + size);
-        files[buf.subarray(i + 30, i + 30 + buf.readUInt16LE(i + 26)).toString('utf8')] = (method === 8 ? zlib.inflateRawSync(data) : data).toString('utf8');
-        i = at + size;
-      }
-      return files;
-    };
     const z = await request('GET', `/api/worlds/${w.id}/zip`, { dev: OWNER });
     const zipped = z.status === 200 ? unzip(z.bytes) : {};
     check('GET zip: the world\'s files, as they are', z.status === 200 && z.headers.get('content-type') === 'application/zip' && /attachment; filename=".+\.zip"/.test(z.headers.get('content-disposition') || '') && zipped['index.html'] === v3.code && /hue: 290/.test(zipped['src/config.js'] || ''), { status: z.status, files: Object.keys(zipped) });
+    const meta = (() => { try { return JSON.parse(zipped['orb.json'] || ''); } catch { return null; } })();
+    check('…with an orb.json naming it, so `orb push` from its folder sends a new version', meta?.world === w.id && meta?.name === v3.name && typeof meta?.url === 'string' && meta.url.endsWith(v3.path ? `/${v3.path}` : `/w/${encodeURIComponent(w.id)}`), meta);
     check('…a remixable world for anyone', (await request('GET', `/api/worlds/${w.id}/zip`, { dev: OTHER })).status === 200);
     await patch(OWNER, w.id, { forkable: false });
     check('…not once remixing is off (but still for the owner)', (await request('GET', `/api/worlds/${w.id}/zip`, { dev: OTHER })).status === 404 && (await request('GET', `/api/worlds/${w.id}/zip`, { dev: OWNER })).status === 200);
@@ -2094,6 +2097,18 @@ async function run() {
     const versions = (await request('GET', `/api/worlds/${meta.world}/versions`, { dev: KITTER })).json?.versions ?? [];
     check('a push after a change is a new version of it', again.code === 0 && /Pushed version 2/.test(again.out) && w2?.version === 2 && versions[0]?.prompt === 'More fish', again.out);
     check('…and nothing changed, nothing new', /Nothing changed/.test((await run(world, 'a')).out) && (await get(KITTER, meta.world)).json?.world?.version === 2);
+
+    // A world made on Orb, downloaded (Download .zip), changed here and pushed: a new version of it.
+    const onOrb = (await create(KITTER, { name: `Zip Pond ${TOKEN}` })).json.world;
+    const unzipped = path.join(dir, 'unzipped');
+    for (const [p, t] of Object.entries(unzip((await request('GET', `/api/worlds/${onOrb.id}/zip`, { dev: KITTER })).bytes))) {
+      fs.mkdirSync(path.dirname(path.join(unzipped, p)), { recursive: true });
+      fs.writeFileSync(path.join(unzipped, p), t);
+    }
+    fs.appendFileSync(path.join(unzipped, 'index.html'), '<!-- changed on this computer -->');
+    const back = await run(unzipped, 'a', ['-m', 'From the zip']);
+    const onOrb2 = (await get(KITTER, onOrb.id)).json?.world;
+    check('a world downloaded as a .zip pushes back as a new version of it, not a new world', back.code === 0 && /Pushed version/.test(back.out) && onOrb2?.version > onOrb.version && onOrb2?.code?.includes('changed on this computer'), back.out);
 
     const fork = path.join(dir, 'fork');
     fs.cpSync(world, fork, { recursive: true });

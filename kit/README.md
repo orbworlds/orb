@@ -50,6 +50,13 @@ you there, in that browser and in your account if you're signed in.
   remix and keeps the original as `remixOf`.
 - `--new` makes a new world even when `orb.json` names one.
 
+A world made on Orb comes to your computer with **Download .zip** (in its menu or Share sheet). The
+zip has an `orb.json` naming the world, so pushing from its folder sends a new version of your world,
+or your remix of someone else's.
+
+A coding agent can do all of this for you, on your own plan: open [Claude Code](https://claude.com/product/claude-code)
+(or another agent) in the world's folder and ask for the change, and for it to put the world on Orb.
+
 It sends the folder as Orb will run it (for a project with `tools/package.mjs`, its package), without
 dot files, `node_modules` and `test/`. With Playwright installed it also takes a screenshot for the
 world's card (`--no-shot` skips that). `ORB_TOKEN` signs in without the link (CI), and `ORB_SITE`
