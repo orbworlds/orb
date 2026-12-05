@@ -40,7 +40,9 @@ try {
     page.setDefaultTimeout(90000);
     const errors = [];
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-    page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|favicon|net::ERR/.test(m.text()) && errors.push('console: ' + m.text()));
+    // Another site's page shown as a world (kind external) logs what it likes: only Orb's own count.
+    const foreign = (m) => /^https?:/.test(m.location()?.url ?? '') && !m.location().url.startsWith(BASE);
+    page.on('console', (m) => m.type() === 'error' && !foreign(m) && !/Failed to load resource|favicon|net::ERR/.test(m.text()) && errors.push('console: ' + m.text()));
 
     await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
     const hero = page.getByRole('heading', { name: 'Step into a world' });
@@ -156,6 +158,40 @@ try {
       check('…it is sent as frames spread over it, its length and its file', video?.frames?.length === 4 && video.seconds >= 1.5 && /^[a-f0-9]{64}$/.test(video.file?.sha ?? ''), video && { frames: video.frames?.length, seconds: video.seconds, file: video.file });
       check('…and the chat shows it with the message', await page.locator('aside[aria-label="Orb"] [aria-label="Video"]').first().waitFor({ timeout: 30000 }).then(() => true, () => false));
 
+      // Home's box and a world's chat share what's being typed. Typed in the chat while home was
+      // hidden, the home box once measured itself 0 tall: the idea it types out sat under it.
+      if (label === 'desktop' && res.body?.world?.name) {
+        await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+        await page.getByRole('heading', { name: 'Step into a world' }).waitFor({ timeout: 60000 });
+        await page.waitForTimeout(3000);
+        await page.getByRole('link', { name: `Open ${res.body.world.name}` }).first().click(); // in the page: home stays, hidden
+        for (let i = 0; i < 40 && new URL(page.url()).pathname !== pathname; i++) await page.waitForTimeout(500);
+        await page.waitForTimeout(2000);
+        const chat = page.locator('aside[aria-label="Orb"] form textarea');
+        if (!(await chat.isVisible().catch(() => false))) await page.getByRole('button', { name: /^open orb/i }).first().click().catch(() => {});
+        const typed = await chat.waitFor({ timeout: 30000 }).then(
+          async () => {
+            await chat.fill('a few words, then none');
+            await chat.fill('');
+            return true;
+          },
+          () => false,
+        );
+        await page.goBack();
+        await page.getByRole('heading', { name: 'Step into a world' }).waitFor({ timeout: 30000 }).catch(() => {});
+        await page.waitForTimeout(1500);
+        const fit = !typed ? null : await page.evaluate(() => {
+          const ta = document.getElementById('orb-hero-composer');
+          const form = ta?.closest('form');
+          const idea = form?.querySelector('div.truncate[aria-hidden="true"]');
+          if (!ta || !form || !idea) return null;
+          const f = form.getBoundingClientRect();
+          return { box: Math.round(ta.getBoundingClientRect().height), ideaBelowBox: Math.round(idea.getBoundingClientRect().bottom - f.bottom) };
+        });
+        check("home's box after typing in a world's chat: a line tall, the idea it types out in it", !!fit && fit.box >= 20 && fit.ideaBelowBox <= 0, fit);
+        await page.screenshot({ path: `${OUT}/${label}-5b-home-again.png` });
+      }
+
       // Visitor: a fresh context sees the world read-only with the orb collapsed.
       const vctx = await browser.newContext({ viewport });
       await routeCdn(vctx);
@@ -168,6 +204,39 @@ try {
       const vworld = await v.evaluate(async (wid) => (await fetch(`/api/worlds/${wid}`, { headers: { 'x-orb-device': localStorage.getItem('orb:device') || '' } }).then((r) => r.json())).world, id);
       check('visitor cannot edit', vworld && vworld.canEdit === false);
       await vctx.close();
+    }
+
+    // A world on another site: Orb can't see inside it, so a message there gets that answer and an
+    // offer. Only the offer's tap makes a new world ("hi" there once made one by itself).
+    if (label === 'desktop') {
+      await page.goto(`${BASE}/w/ext-tiny-planet`, { waitUntil: 'domcontentloaded' });
+      await page.waitForTimeout(6000);
+      const orbButton = page.getByRole('button', { name: /^open orb/i }).first();
+      if (await orbButton.isVisible().catch(() => false)) await orbButton.click();
+      const chat = page.locator('aside[aria-label="Orb"] form textarea');
+      const at = new URL(page.url()).pathname;
+      const offer = page.getByRole('button', { name: 'Make a new world', exact: true });
+      const offered = await chat.waitFor({ timeout: 30000 }).then(
+        async () => {
+          await chat.fill('hi');
+          await chat.press('Enter');
+          return offer.waitFor({ timeout: 15000 }).then(() => true, () => false);
+        },
+        () => false,
+      );
+      await page.waitForTimeout(1500);
+      check('in a world on another site, a message gets an offer of a new world, not one', offered && new URL(page.url()).pathname === at, { at, now: page.url() });
+      await page.screenshot({ path: `${OUT}/${label}-6b-other-site.png` });
+      if (offered) {
+        await offer.click();
+        let made = '';
+        for (let i = 0; i < 60 && !made; i++) {
+          await page.waitForTimeout(1000);
+          const p = new URL(page.url()).pathname;
+          if (WORLD_URL.test(p) && p !== at) made = p;
+        }
+        check('…and the tap makes the new world from it', !!made, page.url());
+      }
     }
 
     // Explore

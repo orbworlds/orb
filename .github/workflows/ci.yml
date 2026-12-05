@@ -1,6 +1,7 @@
-# Every pull request and push to main: it builds (types), passes lint, and the unit and API tests
-# pass (scripts/test-api.mjs starts its own server with a local database and a mock builder, so
-# no secrets are needed — pull requests from forks get none).
+# Every pull request and push to main: it builds (types), passes lint, the unit and API tests pass
+# and, in the public copy, the app works in a browser (scripts/test-api.mjs and scripts/e2e.mjs
+# start their own server with a local database and a mock builder, so no secrets are needed —
+# pull requests from forks get none).
 name: CI
 
 on:
@@ -31,3 +32,25 @@ jobs:
       - run: npm run lint
       - run: npm run test:engine
       - run: npm run test:api
+
+  # The app in a real browser (scripts/e2e.mjs, mock builder): making a world from home, its chat,
+  # going back home, a world on another site. What only shows on screen is caught here. It runs in
+  # the public copy, where Actions are free: every push to main lands there a minute later.
+  e2e:
+    if: github.repository == 'orbworlds/orb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-screenshots
+          path: .data/e2e/
+          retention-days: 7

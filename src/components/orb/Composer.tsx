@@ -4,7 +4,7 @@
 // offers the camera too), pasting, or dropping them on the page; they show above the words, each
 // with a way to take it out. Two looks: 'hero' (big, frosted, ideas typed out in the placeholder's
 // color, as a hint) and 'panel' (compact).
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { BUILD_LIMITS } from '@/lib/engine/prompt';
@@ -122,15 +122,37 @@ export function Composer({ value, onChange, onSend, onStop, building = false, pl
     add(files);
   };
 
-  // Auto-grow: measure the content height, cap it, scroll beyond.
-  useLayoutEffect(() => {
+  // Auto-grow: measure the content height, cap it, scroll beyond. A box that isn't laid out would
+  // measure 0 (home's, hidden while a world is open, shares the chat's draft): it measures again
+  // once it's shown, and whenever its width changes how the words wrap.
+  const fit = useCallback(() => {
     const el = ta.current;
-    if (!el) return;
+    if (!el || !el.offsetWidth) return;
     el.style.height = 'auto';
     const h = Math.min(el.scrollHeight, MAX_H[variant]);
     el.style.height = `${h}px`;
     el.style.overflowY = el.scrollHeight > MAX_H[variant] ? 'auto' : 'hidden';
-  }, [value, variant]);
+  }, [variant]);
+  useLayoutEffect(() => {
+    fit();
+  }, [value, fit]);
+  useEffect(() => {
+    const el = ta.current;
+    if (!el) return;
+    let width = el.offsetWidth;
+    let frame = 0;
+    const ro = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit); // after the observer's turn: resizing inside it loops
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [fit]);
 
   const firstSignal = useRef(focusSignal);
   useEffect(() => {

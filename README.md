@@ -59,7 +59,8 @@ the rest. Each starts its own server.
 
 ## Contributing
 
-Pull requests are welcome. CI runs the type check, lint and the unit and API tests on each one.
+Pull requests are welcome. CI runs the type check, lint, the unit and API tests and the app in a
+browser on each one.
 For a change in how Orb behaves, update [SPEC.md](SPEC.md) in the same pull request. Changes to a
 game go to that game's own repository.
 

@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { track } from '@/lib/analytics';
 import type { UseBuild } from '@/lib/engine/useBuild';
 import type { Photo } from '@/lib/photos';
+import type { ChatMessage } from '@/lib/types';
 import { getModelSettings } from '@/lib/local';
 import { TEMPLATE_BY_ID } from '@/lib/templates';
 import { creditsText, useCredits } from '@/state/billing';
@@ -92,6 +93,10 @@ export function ChatView({
   // a change would be built against nothing — and an owner's own world would get forked.
   const confirming = !!world && !verified;
 
+  // A world on another site: Orb can't see inside it, so what's sent there gets that answer and an
+  // offer to make it a new world instead. Only a yes starts one ("hi" there once made a new world).
+  const [offer, setOffer] = useState<{ text: string; photos: Photo[]; chatKey: string } | null>(null);
+
   // --- sending -------------------------------------------------------------------------------
   const send = (text: string, where: 'chat' | 'suggestion' = 'chat') => {
     const t = text.trim();
@@ -100,7 +105,12 @@ export function ChatView({
     if ((!t && !photos.length) || isBuilding || confirming || blocked) return;
     setDraft('');
     if (photos.length) setDraftPhotos([]);
-    if (isExternal) return onMakeOwn(t, photos);
+    if (isExternal) {
+      // Its own chip ("Make something like this") is already a yes.
+      if (where === 'suggestion') return onMakeOwn(t, photos);
+      stick.current = true;
+      return setOffer({ text: t, photos, chatKey });
+    }
     trackPrompt(where, t);
     stick.current = true;
     if (mobile) setDetent('half'); // keep the world visible while it gets built
@@ -159,7 +169,7 @@ export function ChatView({
         >
           <div ref={content} className="flex min-h-full flex-col justify-end gap-5 px-4 pt-4 pb-5">
             {showIntro && <OrbLine text={intro!.text} chips={empty ? intro!.suggestions : undefined} onPick={suggest} />}
-            {!showIntro && empty && <EmptyState world={world} visitor={visitor} isExternal={isExternal} template={template} onPick={suggest} onStartFrom={onStartFrom} />}
+            {!showIntro && empty && <EmptyState world={world} visitor={visitor} owner={canEdit} isExternal={isExternal} template={template} onPick={suggest} onStartFrom={onStartFrom} />}
             {messages.map((m, i) => (
               <MessageView
                 key={m.id}
@@ -176,6 +186,31 @@ export function ChatView({
                 onRetry={() => void build.retry(m.id)}
               />
             ))}
+            {world && isExternal && offer?.chatKey === chatKey && (
+              <>
+                <MessageView
+                  message={offerMessage(offer.text, offer.photos)}
+                  isLast={false}
+                  building={false}
+                  guide={false}
+                  canUndo={false}
+                  retryAfter={null}
+                  onUndo={() => {}}
+                  onSuggest={suggest}
+                  onOpenKeys={onOpenKeys}
+                />
+                <OrbLine text={`I can't see inside ${world.name}: it runs on ${canEdit ? 'your' : "its maker's"} site, so I can't answer about it or change it here. Make a new world from this instead?`} onPick={suggest}>
+                  <Chips
+                    items={['Make a new world']}
+                    onPick={() => {
+                      setOffer(null);
+                      onMakeOwn(offer.text, offer.photos);
+                    }}
+                    className="mt-3"
+                  />
+                </OrbLine>
+              </>
+            )}
           </div>
         </div>
         <button
@@ -246,9 +281,26 @@ function OrbLine({ text, chips, onPick, children }: { text: string; chips?: stri
   );
 }
 
+/** What someone sent in a world on another site, shown as their message while Orb offers to make it a new world. */
+function offerMessage(text: string, photos: Photo[]): ChatMessage {
+  const stills = photos.filter((p) => !p.video && !p.model);
+  const clips = photos.filter((p) => p.video);
+  const models = photos.filter((p) => p.model);
+  return {
+    id: 'make-own-offer',
+    role: 'user',
+    text,
+    createdAt: 0,
+    ...(stills.length ? { photos: stills.map((p) => p.thumb) } : {}),
+    ...(clips.length ? { videos: clips.map((p) => ({ thumb: p.thumb, seconds: p.video!.seconds })) } : {}),
+    ...(models.length ? { models: models.map((p) => p.model!.name) } : {}),
+  };
+}
+
 function EmptyState({
   world,
   visitor,
+  owner,
   isExternal,
   template,
   onPick,
@@ -256,6 +308,8 @@ function EmptyState({
 }: {
   world: ReturnType<typeof useWorld.getState>['world'];
   visitor: boolean;
+  /** This person's own world. */
+  owner: boolean;
   isExternal: boolean;
   template?: (typeof TEMPLATE_BY_ID)[string];
   onPick(t: string): void;
@@ -272,7 +326,7 @@ function EmptyState({
     // Orb can't see inside it, but it can make one like it, from its name and what it says it is.
     const like = `Make something like “${world.name}”${world.description ? `: ${world.description.slice(0, 240)}` : ''}`;
     return (
-      <OrbLine text={`${world.name} runs on its maker's site, so I can't change it here. Want one like it of your own?`} onPick={onPick}>
+      <OrbLine text={owner ? `${world.name} runs on your site, so I can't change it here. Want one like it that I can change?` : `${world.name} runs on its maker's site, so I can't change it here. Want one like it of your own?`} onPick={onPick}>
         <Chips items={['Make something like this']} onPick={() => onPick(like)} className="mt-3" />
       </OrbLine>
     );
