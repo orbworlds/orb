@@ -405,9 +405,10 @@ Browser (Next.js client)                              Vercel Functions (Node)   
   (`src/server/buildlimits.ts scripted`).
   Builds on the person's own key (Anthropic, OpenRouter with any model, OpenAI, Cursor) run the
   same way: the key is saved only in their browser, and the job keeps it encrypted while it runs.
-  A Claude plan (Pro, Max) can't be used here: Anthropic doesn't let other apps sign in to one. The
-  same settings point people with a plan to Claude Code instead, which builds on their computer and
-  puts the world on Orb with the kit's `npx orb push` (a world's Download .zip has the `orb.json` for that).
+  A Claude, ChatGPT or Gemini plan can't be used here: Anthropic and Google don't let other apps sign
+  in to one, and OpenAI only apps it has approved. The same settings point people with a plan to its
+  own coding agent instead (Claude Code, Codex, Antigravity), which builds on their computer and puts
+  the world on Orb with the kit's `npx orb push` (a world's Download .zip has the `orb.json` for that).
 - Realtime (multiplayer presence/broadcast): Supabase Realtime broadcast channels, connected
   by the parent page on demand and bridged to the world via postMessage.
 

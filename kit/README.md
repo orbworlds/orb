@@ -55,7 +55,9 @@ zip has an `orb.json` naming the world, so pushing from its folder sends a new v
 or your remix of someone else's.
 
 A coding agent can do all of this for you, on your own plan: open [Claude Code](https://claude.com/product/claude-code)
-(or another agent) in the world's folder and ask for the change, and for it to put the world on Orb.
+(Claude plan), [Codex](https://openai.com/codex/) (ChatGPT plan), [Antigravity](https://antigravity.google/)
+(Gemini plan) or another agent in the world's folder and ask for the change, and for it to put the
+world on Orb.
 
 It sends the folder as Orb will run it (for a project with `tools/package.mjs`, its package), without
 dot files, `node_modules` and `test/`. With Playwright installed it also takes a screenshot for the

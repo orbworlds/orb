@@ -301,11 +301,12 @@ function Inner() {
                 />
               );
             })}
-            {/* A Claude plan can't sign in to other apps, so Orb can't build on one; Claude Code
-                can, on the person's computer, with the kit's `npx orb push` (SPEC §3). */}
+            {/* A Claude, ChatGPT or Gemini plan can't sign in to Orb, so Orb can't build on one; the
+                plan's own coding agent can, on the person's computer, with the kit's `npx orb push`
+                (SPEC §3). */}
             <p className="px-3 pt-1.5 pb-1 text-[12.5px] leading-snug text-ink-2">
-              Have a Claude plan? Claude Code can build worlds on your computer, on your plan,
-              and put them here with{" "}
+              Have a Claude, ChatGPT or Gemini plan? Its coding agent (Claude Code, Codex,
+              Antigravity) can build worlds on your computer, on your plan, and put them here with{" "}
               <code className="font-mono text-[12px] whitespace-nowrap text-ink">npx orb push</code>.{" "}
               <a
                 href="https://www.npmjs.com/package/@orbworlds/kit"
