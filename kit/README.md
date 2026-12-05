@@ -36,7 +36,7 @@ It keeps following your fork after that.
 ## Push to Orb
 
 ```bash
-npx orb push -m "Faster bikes"
+npx @orbworlds/kit push -m "Faster bikes"    # or `npx orb push` where the kit is installed
 ```
 
 That's all, every time. The first push on a computer prints a link: open it where you use Orb and
@@ -64,7 +64,7 @@ dot files, `node_modules` and `test/`. With Playwright installed it also takes a
 world's card (`--no-shot` skips that). `ORB_TOKEN` signs in without the link (CI), and `ORB_SITE`
 pushes to another Orb.
 
-**For coding agents.** To put the world on Orb, run `npx orb push -m "<what changed>"` in its
+**For coding agents.** To put the world on Orb, run `npx @orbworlds/kit push -m "<what changed>"` in its
 folder. If it prints a link and exits with code 2, show the person that link, wait until they say
 they allowed it, and run the same command again. It prints the world's address when it's done.
 

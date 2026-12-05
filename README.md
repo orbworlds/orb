@@ -23,7 +23,7 @@ else is needed. Set `ANTHROPIC_API_KEY` for real builds. Everything else you can
 
 ```bash
 npx @orbworlds/kit dev      # play the world in this folder, the way Orb runs it
-npx orb push                # put it on Orb (asks you once to allow it in your browser)
+npx @orbworlds/kit push     # put it on Orb (asks you once to allow it in your browser)
 ```
 
 See the [Orb kit](kit/README.md).

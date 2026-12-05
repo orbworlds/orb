@@ -1,6 +1,6 @@
 // GET /api/worlds/:id/zip — the world's files as a zip, for its owner, or anyone when it can be
 // remixed (the same people the Share sheet and the world's menu offer it to). Single-file worlds
-// are their index.html. An orb.json names the world, so the Orb kit's `npx orb push` in the
+// are their index.html. An orb.json names the world, so the Orb kit's `npx @orbworlds/kit push` in the
 // unzipped folder (by hand, or by a coding agent such as Claude Code) sends a new version of it, or
 // a remix of it for anyone but its owner, instead of making a separate world.
 
