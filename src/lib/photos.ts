@@ -29,7 +29,7 @@ const FRAME_SIDE = 1024;
 /** The biggest video that also goes on Orb, for a world to use (src/server/uploads.ts). */
 const VIDEO_FILE_MAX = 4_000_000;
 /** The biggest 3D model a message brings into a world: a world's file (FILE_LIMITS.file in src/server/files.ts). */
-export const MODEL_FILE_MAX = 25_000_000;
+export const MODEL_FILE_MAX = 50_000_000;
 
 let seq = 0;
 
