@@ -2,7 +2,8 @@
 // End-to-end smoke test of the full app with the mock AI (no network AI calls).
 //   node scripts/e2e.mjs            # starts `next dev` on :3200 with ORB_MOCK_AI=1 and a fresh PGlite dir
 //   ORB_TEST_BASE=http://localhost:3200 node scripts/e2e.mjs   # reuse a running server
-// Screenshots land in .data/e2e/.
+// Screenshots land in .data/e2e/. They leave the page as it is (caret: 'initial'): hiding the caret
+// sets a style on every input, and a page still hydrating then warns that its HTML doesn't match.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,7 +50,7 @@ try {
     await hero.waitFor({ timeout: 60000 });
     check('start: hero visible', await hero.isVisible());
     await page.waitForTimeout(4000);
-    await page.screenshot({ path: `${OUT}/${label}-1-start.png` });
+    await page.screenshot({ path: `${OUT}/${label}-1-start.png`, caret: 'initial' });
 
     // Type a prompt into the hero composer (at the top of the home page's Explore) and send.
     const box = page.locator('#orb-hero-composer');
@@ -61,10 +62,10 @@ try {
     fs.writeFileSync(photoFile, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
     await page.locator('form:has(#orb-hero-composer) input[type=file]').setInputFiles(photoFile);
     check('a photo picked for the message shows in the box', await page.locator('form:has(#orb-hero-composer) [aria-label="Photos to send"] img').first().waitFor({ timeout: 15000 }).then(() => true, () => false));
-    await page.screenshot({ path: `${OUT}/${label}-2-typing.png` });
+    await page.screenshot({ path: `${OUT}/${label}-2-typing.png`, caret: 'initial' });
     await box.press('Enter');
     await page.waitForTimeout(1500);
-    await page.screenshot({ path: `${OUT}/${label}-3-building.png` });
+    await page.screenshot({ path: `${OUT}/${label}-3-building.png`, caret: 'initial' });
 
     // Wait for the world to be saved (URL becomes /w/<id>).
     let url = '';
@@ -88,7 +89,7 @@ try {
     }
     check('the builder played the world in this page and saw it', /^I played it: \d+ fps, no errors, title Mock Garden, screenshot seen\.$/.test(played ?? ''), played);
     await page.waitForTimeout(5000);
-    await page.screenshot({ path: `${OUT}/${label}-4-built.png` });
+    await page.screenshot({ path: `${OUT}/${label}-4-built.png`, caret: 'initial' });
 
     const pathname = new URL(url).pathname;
     const id = pathname.startsWith('/w/')
@@ -121,7 +122,7 @@ try {
       const chatText = await page.locator('body').innerText();
       check('after reload: chat history persists', /castle on a cloud/i.test(chatText), page.url() + ' — ' + chatText.slice(0, 200));
       check('…with the photo it was sent with', (await page.locator('aside[aria-label="Orb"] [aria-label="Photo"] img').count()) === 1);
-      await page.screenshot({ path: `${OUT}/${label}-5-reloaded.png` });
+      await page.screenshot({ path: `${OUT}/${label}-5-reloaded.png`, caret: 'initial' });
 
       // A video goes with a message too (made here, as a browser records one: a WebM that doesn't
       // say how long it is): frames for the AI, and the file on Orb for the world.
@@ -189,7 +190,7 @@ try {
           return { box: Math.round(ta.getBoundingClientRect().height), ideaBelowBox: Math.round(idea.getBoundingClientRect().bottom - f.bottom) };
         });
         check("home's box after typing in a world's chat: a line tall, the idea it types out in it", !!fit && fit.box >= 20 && fit.ideaBelowBox <= 0, fit);
-        await page.screenshot({ path: `${OUT}/${label}-5b-home-again.png` });
+        await page.screenshot({ path: `${OUT}/${label}-5b-home-again.png`, caret: 'initial' });
       }
 
       // Visitor: a fresh context sees the world read-only with the orb collapsed.
@@ -200,7 +201,7 @@ try {
       v.setDefaultTimeout(90000);
       await v.goto(`${BASE}${pathname}`, { waitUntil: 'domcontentloaded' });
       await v.waitForTimeout(6000);
-      await v.screenshot({ path: `${OUT}/${label}-6-visitor.png` });
+      await v.screenshot({ path: `${OUT}/${label}-6-visitor.png`, caret: 'initial' });
       const vworld = await v.evaluate(async (wid) => (await fetch(`/api/worlds/${wid}`, { headers: { 'x-orb-device': localStorage.getItem('orb:device') || '' } }).then((r) => r.json())).world, id);
       check('visitor cannot edit', vworld && vworld.canEdit === false);
       await vctx.close();
@@ -226,7 +227,7 @@ try {
       );
       await page.waitForTimeout(1500);
       check('in a world on another site, a message gets an offer of a new world, not one', offered && new URL(page.url()).pathname === at, { at, now: page.url() });
-      await page.screenshot({ path: `${OUT}/${label}-6b-other-site.png` });
+      await page.screenshot({ path: `${OUT}/${label}-6b-other-site.png`, caret: 'initial' });
       if (offered) {
         await offer.click();
         let made = '';
@@ -242,7 +243,7 @@ try {
     // Explore
     await page.goto(BASE + '/explore', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(5000);
-    await page.screenshot({ path: `${OUT}/${label}-7-explore.png` });
+    await page.screenshot({ path: `${OUT}/${label}-7-explore.png`, caret: 'initial' });
     check('explore renders', /Explore/.test(await page.locator('body').innerText()));
 
     // Links from the open-source games' repositories (src/state/links.ts), as someone new to Orb.
@@ -256,7 +257,7 @@ try {
     const copy = g.getByRole('button', { name: 'Remix', exact: true });
     check('?remix: the game opens with its chat and Remix', await copy.waitFor({ timeout: 60000 }).then(() => true, () => false));
     check('…and the link leaves the address', !new URL(g.url()).searchParams.has('remix') && new URL(g.url()).pathname === '/orbworlds/star-runner', g.url());
-    await g.screenshot({ path: `${OUT}/${label}-8-remix-link.png` });
+    await g.screenshot({ path: `${OUT}/${label}-8-remix-link.png`, caret: 'initial' });
     await copy.click();
     let copied = '';
     for (let i = 0; i < 30 && !copied; i++) {
@@ -269,7 +270,7 @@ try {
     const repoField = g.getByLabel('GitHub repository link');
     check('?import: the You tab opens with the repository to import', await repoField.waitFor({ timeout: 60000 }).then(async () => (await repoField.inputValue()) === 'https://github.com/someone/bedwars', () => false));
     check('…and the link leaves the address', !new URL(g.url()).searchParams.has('import'), g.url());
-    await g.screenshot({ path: `${OUT}/${label}-9-import-link.png` });
+    await g.screenshot({ path: `${OUT}/${label}-9-import-link.png`, caret: 'initial' });
     await gctx.close();
 
     check('no page errors', errors.length === 0, errors.slice(0, 5));
