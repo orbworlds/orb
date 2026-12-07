@@ -41,11 +41,17 @@ If you change a contract, update this file in the same change.
   run inside a sandboxed iframe. `kind: 'native'`.
 - **External world**: a curated showcase entry that embeds an existing website by URL
   (e.g. Hikari Dream House). `kind: 'external'`. Not editable here and has no Remix (its menu links to
-  its source repository, if any). Orb can't read its code, so what's
-  typed in its chat gets that answer ("I can't see inside …: it runs on your/its maker's site") and
-  **Make a new world**, which starts a world of one's own from that text: only that tap does, never
-  the message itself. Its chat also offers **Make something like this** (a world of one's own from
-  its name and description). A curated world whose code is
+  its source repository, if any). Orb doesn't have its code, and its chat says so first ("I don't
+  have …'s code — Orb only shows your/its maker's site — so I can't see inside it or change it"),
+  offering **Make something like this** (a world of one's own from its name and description). A
+  message typed there takes that line's place with the same answer and **Make a new world**, which
+  starts a world of one's own from that text: only that tap does, never the message itself. Its
+  owner is also offered **Connect its GitHub repository**: a form in the chat (with a GitHub token
+  field while Orb has none, or with OAuth, Connect GitHub first) takes the repository's link, Orb
+  brings its files in (`POST /api/worlds/:id/github` `link`, like an import) and it becomes a world
+  made on Orb in place (same address, name, plays and likes; the files are its next version, prompt
+  `Brought in from <url>`), synced both ways with that branch (GitHub sync below); what they had
+  asked goes back in the box. A curated world whose code is
   open source (`native` in `seeds.json`) is imported from its repository instead (by the deploy
   that adds it; the daily cron retries one that failed) and runs from Orb's copy, remixable (a start page from `src/data/seed-pages.ts` when its repository has none
   a world can run).
@@ -214,7 +220,8 @@ If you change a contract, update this file in the same change.
   as version 2 when they differ (so it counts as changed and its maker is told).
 - **GitHub sync** (`src/server/reposync.ts`, the one way Orb works with people's GitHub): a world
   can be kept in sync with a branch of a GitHub repository, both ways. A world imported from a
-  branch is linked to it; "Keep on GitHub" in its owner's menu puts a world in a new private
+  branch is linked to it, and so is an external world whose owner connects the repository with its
+  code (above: only one their token can push to); "Keep on GitHub" in its owner's menu puts a world in a new private
   repository of theirs and links it, and so does **Keep every world on GitHub** (You → GitHub,
   `orb_github_tokens.auto`) for each world of theirs at its first save (made, remixed, edited or
   built, by any builder). Orb keeps every world itself either way, so losing the GitHub account or
@@ -722,7 +729,7 @@ session cookie (same-origin). Errors: `{ error: string, message?: string, retryA
 | `GET /api/worlds/:id/versions` | | `{ versions: WorldVersionInfo[] }` |
 | `GET /api/worlds/:id/versions/:v` | | `{ version: number, code: string }` |
 | `POST /api/worlds/:id/fork` | `{ authorName? }` | `{ world: WorldFull }` |
-| `POST /api/worlds/:id/github` | owner; `{ action: 'sync' \| 'create' }` | `{ world: WorldFull }`: `sync` brings in the linked branch's new commits and sends Orb's new versions now; `create` puts the world in a new private repository of the owner's (their token kept on Orb) and links it. 400 `github_required` / `github_failed`, 409 already linked |
+| `POST /api/worlds/:id/github` | owner; `{ action: 'sync' \| 'create' \| 'link', url? }` | `{ world: WorldFull, warning? }`: `sync` brings in the linked branch's new commits and sends Orb's new versions now; `create` puts the world in a new private repository of the owner's (their token kept on Orb) and links it; `link` (an external world) brings its code in from `url`, a repository their token can push to, makes it native in place and links it (`warning`: the import's, e.g. it needs a build step). 400 `github_required` / `github_failed` (also: the token can't see or push to it, no `index.html`), 400 `bad_request` for `link` on a world made on Orb, 409 already linked |
 | `DELETE /api/worlds/:id/github` | owner | `{ world: WorldFull }`, no longer synced (the repository stays) |
 | `GET /api/me/github` | | `{ login, auto }` or `{ login: null }`: the viewer's GitHub connection |
 | `POST /api/me/github` | `{ token?, auto? }` | `{ login, auto }`: a token once GitHub accepts it (kept sealed); `auto` turns Keep every world on GitHub on or off (400 `github_required` before connecting). `DELETE` forgets the token → `{ login: null }` |

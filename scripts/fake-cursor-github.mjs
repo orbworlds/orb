@@ -216,7 +216,7 @@ export function startFake(port = 0) {
     }
     if ((m = /^\/repos\/([^/]+\/[^/]+)$/.exec(p))) {
       const r = repos.get(m[1]);
-      return r ? send(res, 200, { full_name: m[1], description: r.description, permissions: { push: true } }) : send(res, 404, { message: 'Not Found' });
+      return r ? send(res, 200, { full_name: m[1], description: r.description, default_branch: 'main', permissions: { push: r.push !== false } }) : send(res, 404, { message: 'Not Found' });
     }
     if ((m = /^\/repos\/([^/]+\/[^/]+)\/git\/ref\/heads\/main$/.exec(p))) {
       const r = repos.get(m[1]);
@@ -336,9 +336,9 @@ export function startFake(port = 0) {
         repos,
         agents,
         log,
-        /** A public repository with these files ({ path: string }), as codeload serves it. */
-        addRepo: (name, files) => {
-          repos.set(name, { refs: {} });
+        /** A public repository with these files ({ path: string }), as codeload serves it (`push: false`: the token can't push to it). */
+        addRepo: (name, files, { push = true } = {}) => {
+          repos.set(name, { refs: {}, push });
           commitFiles(name, new Map(Object.entries(files).map(([p, t]) => [p, Buffer.from(t)])), 'init');
         },
         /** A push to the repository's main: these files changed (null deletes one). */

@@ -170,6 +170,16 @@ export async function remoteHead(repo: string, branch: string | null, token: str
   return null;
 }
 
+/** Whether the token may push to the repository; null when it can't see one by that name. */
+export async function canPush(repo: string, token: string): Promise<boolean | null> {
+  if (!REPO_RE.test(repo)) return null;
+  const r = await gh<{ permissions?: { push?: boolean } }>(token, 'GET', `/repos/${repo}`);
+  if (r.status === 404) return null;
+  if (r.status === 401) throw new SyncError('Your GitHub token stopped working: connect GitHub again in You → GitHub.');
+  if (r.status !== 200) throw new SyncError(`GitHub couldn't show ${repo} (${r.status}).`);
+  return !!r.data.permissions?.push;
+}
+
 /** Commit the files that changed (path → blob sha in Orb, or null to delete) on top of `parent`. Null when the branch moved meanwhile. */
 async function commitChanges(db: Db, token: string, link: RepoLink, parent: string, changes: Map<string, string | null>, message: string): Promise<string | null> {
   const c = await gh<{ tree?: { sha?: string } }>(token, 'GET', `/repos/${link.repo}/git/commits/${parent}`);

@@ -1219,6 +1219,27 @@ export async function createWorldFromTree(
 }
 
 /**
+ * A world on another site gets its code (its repository's files): it becomes a world made on Orb
+ * in place, with the same address, name, plays and likes, and those files as its next version
+ * (and no longer hidden for a site that wouldn't be embedded: only sites are checked for that).
+ */
+export async function adoptTree(db: Db, id: string, tree: string, opts: { sourceUrl: string; license: string | null; prompt: string }): Promise<void> {
+  const files = await getTree(db, tree);
+  if (!files) throw new FileError('Unknown file tree.');
+  const rows = await db.query<{ version: number }>(
+    `with u as (
+       update orb_worlds set kind = 'native', code = $2, tree = $3, version = version + 1, source_url = $4, license = $5, forkable = $6, broken_at = null, updated_at = now()
+       where id = $1 and kind = 'external'
+       returning id, version, code, tree
+     )
+     insert into orb_world_versions (world_id, version, code, tree, prompt) select id, version, code, tree, $7 from u
+     returning version`,
+    [id, await entryOf(db, files), tree, opts.sourceUrl, opts.license, !!opts.license, opts.prompt.slice(0, LIMITS.prompt)],
+  );
+  if (!rows[0]) fail(409, 'conflict', 'This world’s code is on Orb already.');
+}
+
+/**
  * A repository that says it is an Orb world (`world` in its orb.json: a fork of an open-source
  * game) comes in as a remix of that world, when it is public and can be remixed: credited and in
  * its remixes like one made with Remix. Changed on GitHub, the remix has two versions, the world it

@@ -3,6 +3,7 @@
 // the server (src/server/reposync.ts): worlds linked to a repository then sync both ways, and with
 // "Keep every world on GitHub" each world of theirs gets a private repository of its own. OAuth
 // when the server has it configured (/api/github/login → #gh_token=…), otherwise a pasted token.
+// ConnectRepo: in the chat of a world on another site, its owner brings its code in from GitHub.
 
 import { useEffect, useId, useState } from 'react';
 import { api, ApiError, type GitHubConnection } from '@/lib/api';
@@ -12,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Spinner } from '@/components/ui/Spinner';
 import { Switch } from '@/components/ui/Switch';
+import type { WorldFull } from '@/lib/types';
 import { toast } from '@/state/toast';
 import { useConfig } from './AccountCard';
 import { fieldClass, groupClass, SectionHeader, Skeleton, useHydrated } from './WorldCard';
@@ -200,30 +202,17 @@ function TokenForm({ onConnected }: { onConnected(c: GitHubConnection): void }) 
         <label htmlFor={id} className="text-[12.5px] font-medium text-ink-2">
           Paste a token
         </label>
-        <a href={TOKEN_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-[12.5px] text-ink-2 underline-offset-2 hover:text-ink hover:underline">
-          Create one on GitHub
-          <Icon name="external" size={11} />
-        </a>
+        <CreateToken />
       </div>
       <div className="flex gap-2">
-        <input
+        <TokenInput
           id={id}
-          type="password"
-          className={`${fieldClass} font-mono text-[13px]`}
           value={token}
-          onChange={(e) => {
-            setToken(e.target.value);
+          onChange={(v) => {
+            setToken(v);
             setError(null);
           }}
-          placeholder="ghp_… or github_pat_…"
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          data-1p-ignore
-          data-lpignore="true"
-          aria-invalid={!!error}
-          aria-describedby={error ? `${id}-err` : undefined}
+          error={error ? `${id}-err` : undefined}
           disabled={busy}
         />
         <Button type="submit" variant="primary" disabled={!token.trim() || busy} className="shrink-0">
@@ -235,11 +224,192 @@ function TokenForm({ onConnected }: { onConnected(c: GitHubConnection): void }) 
           {error}
         </p>
       ) : (
-        <p className="mt-2 flex gap-1.5 px-0.5 text-[12px] leading-snug text-ink-3">
-          <Icon name="lock" size={13} className="mt-[1px] shrink-0" />
-          Orb keeps it sealed and only uses it for your worlds’ repositories.
-        </p>
+        <Sealed />
       )}
+    </form>
+  );
+}
+
+const CreateToken = () => (
+  <a href={TOKEN_URL} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-0.5 text-[12.5px] text-ink-2 underline-offset-2 hover:text-ink hover:underline">
+    Create one on GitHub
+    <Icon name="external" size={11} />
+  </a>
+);
+
+const Sealed = () => (
+  <p className="mt-2 flex gap-1.5 px-0.5 text-[12px] leading-snug text-ink-3">
+    <Icon name="lock" size={13} className="mt-[1px] shrink-0" />
+    Orb keeps your token sealed and only uses it for your worlds’ repositories.
+  </p>
+);
+
+/** A GitHub token, typed or pasted (password managers leave it alone). `error`: the id of the message saying it didn't work. */
+function TokenInput({ id, value, onChange, error, disabled }: { id: string; value: string; onChange(v: string): void; error?: string; disabled: boolean }) {
+  return (
+    <input
+      id={id}
+      type="password"
+      className={`${fieldClass} font-mono text-[13px]`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="ghp_… or github_pat_…"
+      autoComplete="off"
+      autoCapitalize="off"
+      autoCorrect="off"
+      spellCheck={false}
+      data-1p-ignore
+      data-lpignore="true"
+      aria-invalid={!!error}
+      aria-describedby={error}
+      disabled={disabled}
+    />
+  );
+}
+
+/**
+ * For the owner of a world on another site, in its chat: Orb doesn't have its code, so it brings
+ * it in from the GitHub repository it's in. From then on the world runs from Orb's copy, and what
+ * changes here goes to that repository (and its new commits come here). Without GitHub connected
+ * yet, the same form takes a token, or with OAuth, GitHub is connected first (and back here).
+ */
+export function ConnectRepo({
+  worldId,
+  repo,
+  onLinked,
+}: {
+  worldId: string;
+  /** The repository it lists as its source, if any: the form starts with it. */
+  repo?: string | null;
+  /** Its code is on Orb now (the form stays busy until this is done). */
+  onLinked(r: { world: WorldFull; warning?: string }): void | Promise<void>;
+}) {
+  const { config, status } = useConfig();
+  const [conn, setConn] = useState<GitHubConnection | null | undefined>(undefined);
+  const [token, setToken] = useState('');
+  const [url, setUrl] = useState(() => (repo && /^https:\/\/(www\.)?github\.com\/[^/]+\/[^/]+/i.test(repo) ? repo : ''));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ on: 'token' | 'repo'; text: string } | null>(null);
+  const id = useId();
+
+  useEffect(() => {
+    let alive = true;
+    api.github().then(
+      (r) => alive && setConn(r.login ? r : null),
+      () => alive && setConn(null),
+    );
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (conn === undefined || (!conn && (status === 'idle' || status === 'loading'))) return <Skeleton className="mt-3 h-[124px] rounded-[18px]" />;
+  if (!conn && config?.githubOAuth)
+    return (
+      // A route handler that redirects to GitHub (and back here): a full navigation, not a client-side one.
+      <a
+        href={`/api/github/login?next=${encodeURIComponent(`/w/${worldId}`)}`}
+        className="mt-3 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink px-4 text-[14px] font-medium text-paper transition-[transform,opacity] duration-200 ease-[var(--ease)] hover:opacity-90 focus-visible:rounded-full active:scale-[.97]"
+      >
+        <Icon name="github" size={17} />
+        Connect GitHub first
+      </a>
+    );
+
+  const needsToken = !conn;
+  const filled = !!url.trim() && (!needsToken || !!token.trim());
+  const submit = async () => {
+    if (!filled || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (needsToken) {
+        const c = await api.connectGitHub(token.trim()).catch((e) => {
+          console.warn('[orb] GitHub token rejected', e);
+          return null;
+        });
+        if (!c) return setError({ on: 'token', text: 'That token didn’t work. Make sure it can create and write repositories.' });
+        setConn(c);
+        setToken('');
+        window.dispatchEvent(new Event('orb:github'));
+      }
+      await onLinked(await api.linkRepo(worldId, url.trim()));
+    } catch (e) {
+      setError({ on: 'repo', text: e instanceof Error && e.message ? e.message : 'Couldn’t bring its code in. Please try again.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form
+      className={`${groupClass} animate-fade-up mt-3 p-3`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      {needsToken && (
+        <div className="mb-3">
+          <div className="mb-1.5 flex items-baseline justify-between gap-2 px-0.5">
+            <label htmlFor={`${id}-token`} className="text-[12.5px] font-medium text-ink-2">
+              Your GitHub token
+            </label>
+            <CreateToken />
+          </div>
+          <TokenInput
+            id={`${id}-token`}
+            value={token}
+            onChange={(v) => {
+              setToken(v);
+              setError(null);
+            }}
+            error={error?.on === 'token' ? `${id}-err` : undefined}
+            disabled={busy}
+          />
+        </div>
+      )}
+      <div className="mb-1.5 flex items-baseline justify-between gap-2 px-0.5">
+        <label htmlFor={`${id}-repo`} className="text-[12.5px] font-medium text-ink-2">
+          The repository with its code
+        </label>
+        {conn && <span className="min-w-0 truncate text-[12.5px] text-ink-3">as @{conn.login}</span>}
+      </div>
+      <input
+        id={`${id}-repo`}
+        className={`${fieldClass} text-[13.5px]`}
+        value={url}
+        onChange={(e) => {
+          setUrl(e.target.value);
+          setError(null);
+        }}
+        placeholder="https://github.com/you/repository"
+        inputMode="url"
+        autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        aria-invalid={error?.on === 'repo'}
+        aria-describedby={error?.on === 'repo' ? `${id}-err` : undefined}
+        disabled={busy}
+      />
+      {error ? (
+        <p id={`${id}-err`} role="alert" className="mt-2 px-0.5 text-[12.5px] leading-snug text-[var(--bad)]">
+          {error.text}
+        </p>
+      ) : (
+        <p className="mt-2 px-0.5 text-[12px] leading-snug text-ink-3">Each change is committed to its default branch, or to the branch in the link (…/tree/branch).</p>
+      )}
+      <Button type="submit" variant="primary" disabled={!filled || busy} className="mt-3 w-full">
+        {busy ? (
+          <>
+            <Spinner size={15} /> Bringing its code in…
+          </>
+        ) : (
+          'Connect'
+        )}
+      </Button>
+      {needsToken && <Sealed />}
     </form>
   );
 }

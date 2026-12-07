@@ -39,6 +39,9 @@ export function parseRepoUrl(raw: string): RepoRef | null {
   return { owner, repo, ref: null, dir: '' };
 }
 
+/** The repository's page on GitHub (its branch and folder, when given). */
+export const repoPage = (r: RepoRef): string => `https://github.com/${r.owner}/${r.repo}${r.ref ? `/tree/${r.ref}${r.dir ? `/${r.dir}` : ''}` : ''}`;
+
 /** Minimal tar reader (ustar + GNU long names + pax paths) over a byte stream: its regular files. */
 export async function* untar(stream: AsyncIterable<Buffer>): AsyncGenerator<{ path: string; data: Buffer }> {
   let buf: Buffer = Buffer.alloc(0);

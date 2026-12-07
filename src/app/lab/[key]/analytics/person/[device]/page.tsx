@@ -148,6 +148,10 @@ function describe(e: PersonEvent): ReactNode {
           Imported {w} <Muted>({text(p.files)} files)</Muted>
         </>
       );
+    case 'world_link_open':
+      return <>Opened “Connect its GitHub repository” in {w}</>;
+    case 'world_link_repo':
+      return <>Brought the code of {w} in from GitHub</>;
     case 'sign_up':
       return 'Made an account';
     case 'sign_in':

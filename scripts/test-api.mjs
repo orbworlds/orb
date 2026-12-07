@@ -2039,6 +2039,40 @@ async function run() {
     await request('PATCH', `/api/worlds/${pond.id}`, { dev: SYNCER, body: { code: '<!doctype html><title>Pond</title><p>pond with fish</p>' } });
     check('…and its new versions follow', !!(await until(() => /fish/.test(FAKE.headText(repo)['index.html'] ?? ''))));
 
+    // a world on another site whose owner connects the repository with its code: it comes in, in place
+    if (!SECRET || !TEST_USER) skip('connecting an external world’s repository', 'needs ORB_TEST_SECRET + ORB_TEST_USER');
+    else {
+      const seeds = JSON.parse(fs.readFileSync(path.join(root, 'src/data/seeds.json'), 'utf8'));
+      const site = seeds.filter((s) => s.hidden && !s.native)[2];
+      const cookie = sessionCookie(TEST_USER);
+      const as = { dev: ACCOUNT_DEV, cookie };
+      const siteRepo = `maker-${RUN}/site`;
+      FAKE.addRepo(siteRepo, { 'index.html': '<!doctype html><title>Site</title><p>site 1</p>', LICENSE: mit });
+      FAKE.addRepo(`maker-${RUN}/theirs`, { 'index.html': '<p>theirs</p>' }, { push: false });
+      await request('POST', `/api/admin/worlds/${site.id}`, { body: { ownerUser: TEST_USER, authorName: 'Tester' }, headers: { 'x-admin-token': ADMIN_TOKEN } });
+      await request('PATCH', `/api/worlds/${site.id}`, { ...as, body: { name: `My site ${RUN}` } });
+      const link = (url, who = as) => request('POST', `/api/worlds/${site.id}/github`, { ...who, body: { action: 'link', url } });
+      check('connecting an external world’s repository needs GitHub connected first', (await link(`https://github.com/${siteRepo}`)).json?.error === 'github_required');
+      await request('POST', '/api/me/github', { ...as, body: { token: `ghp_${'s'.repeat(36)}` } });
+      check('…its owner only', (await link(`https://github.com/${siteRepo}`, { dev: OTHER })).status === 403);
+      check('…a GitHub link', (await link('https://example.com/site')).json?.error === 'bad_request');
+      const missing = await link(`https://github.com/maker-${RUN}/nowhere`);
+      check('…one the token can see', missing.json?.error === 'github_failed' && /no repository/.test(missing.json.message), missing.json);
+      const theirs = await link(`https://github.com/maker-${RUN}/theirs`);
+      check('…and push to (else nothing changes)', theirs.json?.error === 'github_failed' && /can’t change/.test(theirs.json.message) && (await get(ACCOUNT_DEV, site.id, cookie)).json?.world?.kind === 'external', theirs.json);
+      const linked = await link(`https://github.com/${siteRepo}`);
+      const lw = linked.json?.world;
+      check('its code comes in: a world made on Orb, in place, synced both ways', linked.status === 200 && lw?.id === site.id && lw.kind === 'native' && /site 1/.test(lw.code ?? '') && lw.repo?.repo === siteRepo && lw.repo.push === true && lw.name === `My site ${RUN}` && lw.license === 'MIT' && lw.externalUrl === null, linked.status + ' ' + linked.text.slice(0, 300));
+      const versions = (await request('GET', `/api/worlds/${site.id}/versions`, as)).json?.versions ?? [];
+      check('…saying where it came from', versions[0]?.prompt === `Brought in from https://github.com/${siteRepo}`, versions[0]);
+      check('…once', (await link(`https://github.com/${siteRepo}`)).json?.error === 'bad_request');
+      await request('PATCH', `/api/worlds/${site.id}`, { ...as, body: { code: '<!doctype html><title>Site</title><p>site 2</p>', prompt: 'Site 2' } });
+      check('…and what changes on Orb goes to the repository', !!(await until(() => /site 2/.test(FAKE.headText(siteRepo)['index.html'] ?? ''))));
+      // Deleted, it comes back as Orb's on the next cold start (it is still a seed).
+      await request('DELETE', `/api/worlds/${site.id}`, as);
+      await request('DELETE', '/api/me/github', as);
+    }
+
     const cron = await request('GET', '/api/cron/github');
     check('the sweep checks linked worlds nobody opened lately', cron.status === 200 && typeof cron.json?.checked === 'number', cron.status);
     const unlinked = await request('DELETE', `/api/worlds/${id}/github`, { dev: SYNCER });

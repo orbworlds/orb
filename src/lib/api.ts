@@ -87,6 +87,8 @@ export const api = {
   /** The world's GitHub repository (owner): 'sync' brings in new commits and sends new versions now, 'create' puts it in a new private repository. */
   worldGitHub: (id: string, action: 'sync' | 'create') => call<{ world: WorldFull }>(`/api/worlds/${enc(id)}/github`, { method: 'POST', body: JSON.stringify({ action }) }),
   unlinkGitHub: (id: string) => call<{ world: WorldFull }>(`/api/worlds/${enc(id)}/github`, { method: 'DELETE' }),
+  /** A world on another site (owner): its code comes in from this repository, and the two stay in sync. */
+  linkRepo: (id: string, url: string) => call<{ world: WorldFull; warning?: string }>(`/api/worlds/${enc(id)}/github`, { method: 'POST', body: JSON.stringify({ action: 'link', url }) }),
   /** The viewer's GitHub connection: their token, kept sealed on Orb, and whether every world of theirs gets a repository. */
   github: () => call<GitHubConnection | { login: null }>('/api/me/github'),
   connectGitHub: (token: string) => call<GitHubConnection>('/api/me/github', { method: 'POST', body: JSON.stringify({ token }) }),

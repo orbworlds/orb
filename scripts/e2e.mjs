@@ -207,8 +207,9 @@ try {
       await vctx.close();
     }
 
-    // A world on another site: Orb can't see inside it, so a message there gets that answer and an
-    // offer. Only the offer's tap makes a new world ("hi" there once made one by itself).
+    // A world on another site: Orb doesn't have its code, so a message there gets that answer and an
+    // offer. Only the offer's tap makes a new world ("hi" there once made one by itself). (Its owner's
+    // "Connect its GitHub repository" is checked in the API tests, against the fake GitHub.)
     if (label === 'desktop') {
       await page.goto(`${BASE}/w/ext-tiny-planet`, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(6000);

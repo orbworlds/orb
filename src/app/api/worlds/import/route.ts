@@ -6,7 +6,7 @@
 import { getViewer } from '@/server/auth';
 import { FileError } from '@/server/files';
 import { clientIp, fail, handle, json, readJson } from '@/server/http';
-import { importRepo, parseRepoUrl } from '@/server/importer';
+import { importRepo, parseRepoUrl, repoPage } from '@/server/importer';
 import { linkRepo, remoteHead, SyncError, tokenOf } from '@/server/reposync';
 import { ready } from '@/server/schema';
 import { actorKey, createRemixFromTree, createWorldFromTree, limitOrThrow } from '@/server/worlds';
@@ -26,7 +26,7 @@ export const POST = handle(async (req: Request) => {
     // the branch's head, so the world can follow it (a tag or a commit is imported once, without a link)
     const head = await remoteHead(full, ref.ref, token).catch(() => null);
     const imp = await importRepo(db, head ? { ...ref, ref: head.sha } : ref, { token });
-    const sourceUrl = `https://github.com/${full}${ref.ref ? `/tree/${ref.ref}${ref.dir ? `/${ref.dir}` : ''}` : ''}`;
+    const sourceUrl = repoPage(ref);
     const opts = { name: imp.name, description: imp.description, sourceUrl, prompt: `Imported from ${sourceUrl}`, license: imp.license };
     const world = imp.remixOf ? await createRemixFromTree(db, viewer, imp.tree, imp.remixOf, opts) : await createWorldFromTree(db, viewer, imp.tree, opts);
     if (head) await linkRepo(db, world.id, { repo: full, branch: head.branch, root: imp.root, sha: head.sha, tree: imp.tree });
