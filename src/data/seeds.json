@@ -5493,5 +5493,124 @@
       "author_url": "https://github.com/hirokawa5867-beep",
       "made_with": "three.js"
     }
+  },
+  {
+    "id": "ext-lonelysail",
+    "name": "LonelySail",
+    "description": "Sail a small wooden boat across eight connected seas, through squalls, fog and moonlit nights, fishing, carrying letters and cargo between ports.",
+    "kind": "external",
+    "external_url": "https://lonelysail.app/",
+    "source_url": "https://github.com/Ares-X/LonelySail",
+    "author_name": "AresX",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/ext-lonelysail.webp",
+    "origin": {
+      "post_url": "https://github.com/Ares-X/LonelySail",
+      "platform": "github",
+      "posted_at": "2026-12-05",
+      "handle": "Ares-X",
+      "author_url": "https://github.com/Ares-X",
+      "made_with": "three.js"
+    }
+  },
+  {
+    "id": "ext-dragon-world",
+    "name": "Dragon World",
+    "description": "Fly a dragon over 76 km of real mountains streamed around you, from a snow volcano to valleys under a sea of cloud, and land anywhere to walk, cling to cliffs or dive into the lakes.",
+    "kind": "external",
+    "external_url": "https://dragonworld.web.app/",
+    "author_name": "fuzzzer",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/ext-dragon-world.webp",
+    "origin": {
+      "post_url": "https://discourse.threejs.org/t/dragon-world-fly-a-dragon-over-76-km-of-real-mountains-runs-on-phones/98409",
+      "platform": "three.js forum",
+      "posted_at": "2026-12-04",
+      "handle": "fuzzzer",
+      "author_url": "https://dragonworld.web.app/",
+      "made_with": "three.js and open elevation data"
+    }
+  },
+  {
+    "id": "aw-tidekeeper",
+    "name": "Tidekeeper",
+    "description": "Keep a lighthouse through a stormy night, sweeping its beam over the reefs so the ships coming in can find a way to the harbour, and spend what they bring on beacons, buoys and breakwaters.",
+    "kind": "external",
+    "external_url": "https://crazzybot.github.io/tidekeeper/",
+    "source_url": "https://github.com/crazzybot/tidekeeper/tree/main/game",
+    "author_name": "crazzybot",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 61,
+    "thumb_url": "/seeds/aw-tidekeeper.webp",
+    "native": {
+      "license": "MIT"
+    },
+    "origin": {
+      "post_url": "https://github.com/crazzybot/tidekeeper",
+      "platform": "github",
+      "posted_at": "2026-12-05",
+      "handle": "crazzybot",
+      "author_url": "https://github.com/crazzybot",
+      "made_with": "three.js and Claude Code"
+    }
+  },
+  {
+    "id": "aw-chateau-de-lumiere",
+    "name": "Château de Lumière",
+    "description": "Circle a miniature fairy-tale château in its flower gardens, fly to its towers, fountain and glasshouse, ride the carousel, and switch from day to sunset, night or a gala with fireworks.",
+    "kind": "external",
+    "external_url": "https://skylarzzzz.github.io/chateau-de-lumiere/",
+    "source_url": "https://github.com/skylarzzzz/chateau-de-lumiere",
+    "author_name": "skylarzzzz",
+    "tags": [
+      "world"
+    ],
+    "verified": false,
+    "featured": 60,
+    "thumb_url": "/seeds/aw-chateau-de-lumiere.webp",
+    "native": {},
+    "origin": {
+      "post_url": "https://github.com/skylarzzzz/chateau-de-lumiere",
+      "platform": "github",
+      "posted_at": "2026-12-04",
+      "handle": "skylarzzzz",
+      "author_url": "https://github.com/skylarzzzz",
+      "made_with": "three.js and Claude"
+    }
+  },
+  {
+    "id": "aw-lakeside-glacier",
+    "name": "Lakeside Glacier",
+    "description": "Walk or fly through a pastel valley of cherry trees, a jetty and a lake island under a glacier, in the soft painted style of a hand-drawn animated film.",
+    "kind": "external",
+    "external_url": "https://rzliwh.github.io/ghibli-world/",
+    "source_url": "https://github.com/rzliwh/ghibli-world",
+    "author_name": "rzliwh",
+    "tags": [
+      "world"
+    ],
+    "verified": false,
+    "featured": 60,
+    "thumb_url": "/seeds/aw-lakeside-glacier.webp",
+    "native": {},
+    "origin": {
+      "post_url": "https://github.com/rzliwh/ghibli-world",
+      "platform": "github",
+      "posted_at": "2026-12-05",
+      "handle": "rzliwh",
+      "author_url": "https://github.com/rzliwh",
+      "made_with": "three.js"
+    }
   }
 ]

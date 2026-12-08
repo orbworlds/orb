@@ -35,6 +35,19 @@ test('three.js from node_modules becomes jsdelivr; files in the tree become rela
   assert.match(html, /href="\/missing\.css"/, 'paths that are not in the tree stay absolute');
 });
 
+test('other files a page loads from node_modules (a font package\'s stylesheet) come from jsdelivr too', () => {
+  const page = `<head><link rel="stylesheet" href="./node_modules/@fontsource/cormorant-garamond/400-italic.css" />
+<script src="/node_modules/lil-gui/dist/lil-gui.umd.js"></script>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","cannon-es":"../node_modules/cannon-es/dist/cannon-es.js"}}</script></head>`;
+  const html = rewritePageForOrb(page, new Set(), JSON.stringify({ dependencies: { '@fontsource/cormorant-garamond': '5.3.0', three: '0.170.0', 'cannon-es': '^0.20.0' } }));
+  assert.match(html, /href="https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource\/cormorant-garamond@5\.3\.0\/400-italic\.css"/);
+  assert.match(html, /src="https:\/\/cdn\.jsdelivr\.net\/npm\/lil-gui\/dist\/lil-gui\.umd\.js"/, 'a package package.json doesn\'t name: its latest');
+  const map = JSON.parse(/<script type="importmap">([^<]+)<\/script>/.exec(html)[1]).imports;
+  assert.equal(map.three, 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+  assert.equal(map['cannon-es'], 'https://cdn.jsdelivr.net/npm/cannon-es@^0.20.0/dist/cannon-es.js');
+  assert.doesNotMatch(html, /node_modules/);
+});
+
 test('a page that already uses jsdelivr is left alone', () => {
   const page = `<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script><script src="/src/main.js"></script>`;
   const html = rewritePageForOrb(page, new Set(['src/main.js']));

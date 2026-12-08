@@ -1041,6 +1041,26 @@ const SHOTS = {
     viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 30000, steps: [{ click: [640, 400], wait: 2000 }], settle: 1,
     hold: ['e'], press: [['w', 0, 1.5]], crf: [45, 31],
   },
+  // LonelySail: the boat in the turquoise shallows of the white-sand lagoon (its own ?scene= for the bay, then Set sail)
+  'ext-lonelysail': {
+    viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, query: 'scene=glass-lagoon', wait: 90000,
+    steps: [{ click: [168, 600], wait: 15000 }], settle: 2, hold: ['w'],
+  },
+  // Dragon World: gliding over the forests and lakes below the snow volcano (Practice and offline, Fly alone, controls closed)
+  'ext-dragon-world': {
+    viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 45000,
+    steps: [{ click: [499, 60], wait: 3000 }, { click: [1100, 742], wait: 4000 }, { click: [1076, 58], wait: 15000 }], settle: 2, crf: [47, 30],
+  },
+  // Tidekeeper: the title's low orbit round the lighthouse, its beam sweeping the rain and the reefs (the title's words
+  // are the page's, not the canvas's)
+  'aw-tidekeeper': { viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 15000, settle: 2, crf: [53, 34] },
+  // Château de Lumière: the gala's fireworks over the lit château and its gardens
+  'aw-chateau-de-lumiere': {
+    viewport: [1280, 800], scale: 1, size: [1280, 800], wait: 20000, steps: [{ click: [1010, 34], wait: 5000 }, { wheel: -250, wait: 3000 }],
+    settle: 2, drag: swing(140, 0), crf: [51, 34],
+  },
+  // Lakeside Glacier: walking down the path between the cherry trees toward the lake and the glacier
+  'aw-lakeside-glacier': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 20000, settle: 1, hold: ['w'] },
 };
 
 /** Runs in every frame before its scripts: a clock that only moves when the recorder says so. */

@@ -819,6 +819,41 @@ Scouted in October 2026; the ones that played in Orb's frame are in Explore now.
   **Puttlandia** (a mini-golf nation), **Isle of Maybe**, and **Lost Egg Valley** and **Rift
   Hunter** (on itch.io) refuse a frame.
 
+- **Scouted on 8 December 2026** (a week's worth: 91 new topics in the three.js forum's Showcase,
+  Show HN, about 450 GitHub repositories and 140 new games on aiarcade.games). Added: **LonelySail**
+  (孤帆, AresX's wooden sailboat on eight connected seas, through storms, fog and moonlit nights,
+  fishing and carrying letters and cargo between ports; it needs its own build, so it is embedded),
+  **Dragon World** (fuzzzer's dragon to fly over 76 km of real mountains streamed from elevation
+  data, with a snow volcano, a sea of cloud and lakes to dive into; its code isn't public, so it is
+  embedded), **Tidekeeper** (crazzybot's lighthouse in a storm, its beam showing incoming ships a
+  way through the reefs; one HTML file, MIT, hosted from its `game/` folder), **Château de Lumière**
+  (skylarzzzz's miniature fairy-tale château in its flower gardens, with a carousel to ride and a
+  gala of fireworks; hosted: its page loads its fonts from `node_modules`, which the importer now
+  takes from jsdelivr) and **Lakeside Glacier** (湖畔冰川, rzliwh's pastel valley of cherry trees, a
+  jetty and a lake island under a glacier, to walk or fly; hosted). Held, with five better ones in
+  this week: **Git-away** (David Quintanilla's dusk on a deck over Lake Coatepeque in El Salvador,
+  from real elevation data: calm and lovely, and it lets Orb frame it), **Free at Sea**
+  (SocialAcolyte's seasteading town above and under the water, GPL-3.0; its menu didn't start a
+  world here) and **Roll** (Pawan Subedi's marble maze on a tiny planet, tilted with the keys or a
+  phone). Left out: Rail Speeder (a motor trolley over the Pamban bridge that wouldn't move from the
+  keyboard; plain sand and sea), Sankaigo Downhill (a ski game inside a site, on a plain slope), 100
+  Years Without Monet (scrollytelling), Advent Engine (an advent calendar of parts to assemble),
+  Tashi Temple (lamps to light in a mountain temple: a site of pages, with a wish wall), Jongi
+  (strangers' drawings, open to all), Felt City (adults only), C2 Secret Garden and Paws & Peaks
+  (sign-up first; Paws & Peaks opens to all on 14 December), Firefly Jar (waits for dusk), The Lone
+  Oak (a Seven Kingdoms scene) and Rolling Rob "Vader Edition", an RC hovercraft (an ad for the real
+  one), Luna Park King (a park builder seen from above), Orbit Ink (a profile first, then a shared
+  sky of drawings), 7 Gates (asks for a name, then dark), Cogspire (boss fights), Horizon Run (an
+  endless runner), Rewind Video (a video store's aisles to scroll through), My Little Aquarium (a
+  fish tank to look after), My Earth Toy (a globe to learn from), How Enigma Works (an explainer),
+  Grain by Grain (on a game portal), Living World (a globe of other people's miniatures), Dog Trail
+  and Lantern March (2D and pixel art), Dead Summer and Mire (horror), Emberwick and The Last
+  Lantern (pixel art, tower defence), the Chongqing world on AI Arcade (only there, with ads), The
+  Royal Game of Ur (a board game), Platform Six's sea train, Brick World and SDF World (WebGPU), One
+  Piece World and Pokémon-style games (fan games) and Show HN's maps (Warsaw, Austrian trains).
+  **Podium Rush**, **Taco Rush**, **Kamimichi**, **Mansion** (a house on a Korean hillside),
+  **Rideloom** and **Highway 1** refuse a frame; Chengdu Roam didn't answer.
+
 ## Embeds we would add if their sites allowed it
 
 These refuse to load in a frame (`X-Frame-Options` or `frame-ancestors`). Asking their authors to
@@ -829,7 +864,7 @@ Labs, Still Night, Tidebreaker, Operation Elsewhere, Heatsink, Junkyard King, Cl
 Michi, Claude of Tanks, GTA Kenny City, Wyrmhole, The Aviator, Engine-X, HarbourLine, SKYWAKE,
 Stovetop, Vizbite, Cake Farm, Akira Toriyama's drawing room, Collection of Beauty, Tour du Pain, Mini Racing,
 Threshold, Hong Kong Birthday Patrol, Tangle, Omnistew, AH NAH TRAH, Clayground, Bellripple, DailyPlay Rally,
-Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, Banter Camp, 3D Frog Frenzy, Lost Egg Valley and Rift Hunter (on itch.io), Snooker Rivals, CatLife 3D, ALKALIO, Spring & Dune, Puttlandia, Isle of Maybe, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
+Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, Banter Camp, 3D Frog Frenzy, Lost Egg Valley and Rift Hunter (on itch.io), Snooker Rivals, CatLife 3D, ALKALIO, Spring & Dune, Puttlandia, Isle of Maybe, Podium Rush, Taco Rush, Kamimichi, Mansion (mansion.technehaus.co), Rideloom, Highway 1, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
 
 Three refuse a frame but are MIT on GitHub, yet are too big for a world (200 MB and 10 MB a file since, `FILE_LIMITS` in
 `src/server/files.ts`) and need a Vite build: **False Earth** (momentchan/false-earth: an astronaut

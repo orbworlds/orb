@@ -371,9 +371,17 @@ function threeCdn(pkgJson: string | null | undefined): { three: string; addons: 
   };
 }
 
+/** A file a dev server serves from `node_modules/<pkg>/…`, on jsdelivr at the version package.json names. */
+function npmFile(path: string, pkgJson: string | null | undefined): string | null {
+  const m = path.match(/^(?:\.{1,2}\/|\/)*node_modules\/((?:@[\w.-]+\/)?[\w.-]+)\/([^?#]*)/);
+  if (!m) return null;
+  const v = depVersion(pkgJson, m[1]);
+  return `https://cdn.jsdelivr.net/npm/${m[1]}${v ? `@${v}` : ''}/${m[2]}`;
+}
+
 /**
- * Make a local-dev page runnable as an Orb world: import maps that load three.js from
- * `node_modules` become jsdelivr (Orb's tree never includes node_modules), and root-absolute
+ * Make a local-dev page runnable as an Orb world: import maps and `src`/`href` that load files
+ * from `node_modules` become jsdelivr (Orb's tree never includes node_modules), and root-absolute
  * `src`/`href` of files in the tree become relative so they follow the tree `<base>`.
  */
 export function rewritePageForOrb(html: string, files: ReadonlySet<string>, pkgJson?: string | null, opts: { bare?: readonly string[] } = {}): string {
@@ -398,10 +406,15 @@ export function rewritePageForOrb(html: string, files: ReadonlySet<string>, pkgJ
           changed = true;
           continue;
         }
-        if (!/node_modules\/three\//i.test(value)) continue;
-        if (key === 'three' || key.endsWith('/three')) imports[key] = cdn.three;
-        else if (key.includes('addons')) imports[key] = cdn.addons;
-        else continue;
+        if (/node_modules\/three\//i.test(value)) {
+          if (key === 'three' || key.endsWith('/three')) imports[key] = cdn.three;
+          else if (key.includes('addons')) imports[key] = cdn.addons;
+          else continue;
+        } else {
+          const at = npmFile(value, pkgJson);
+          if (!at) continue;
+          imports[key] = at;
+        }
         changed = true;
       }
       if (!changed) return all;
@@ -409,6 +422,11 @@ export function rewritePageForOrb(html: string, files: ReadonlySet<string>, pkgJ
     } catch {
       return all;
     }
+  });
+  // A stylesheet or script from node_modules (a font package's CSS) loads from jsdelivr.
+  out = out.replace(/\b(src|href)=(["'])((?:\.{1,2}\/|\/)*node_modules\/[^"']+)\2/gi, (all, attr: string, _q: string, path: string) => {
+    const at = npmFile(path, pkgJson);
+    return at ? `${attr}="${at}"` : all;
   });
   out = out.replace(/\b(src|href)=["']\/(?!\/)([^"']+)["']/gi, (all, attr: string, path: string) => {
     const rel = path.replace(/^\.\//, '');
