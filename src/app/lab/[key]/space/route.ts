@@ -8,16 +8,19 @@
 // POST /lab/<key>/space {do}: make room.
 // - "github": the curated games whose files could come from GitHub, by bytes; with `world`, move
 //   that one's (src/server/ghfiles.ts).
+// - "store": whether the file store answers, and what the database still keeps that belongs there;
+//   with `move`, move the next of it (src/server/files.ts moveToStore).
 // - "prune": forget traces older than `days` (14; the nightly backup has them) and files nothing
 //   uses (src/server/files.ts pruneFiles), as many as fit in a few minutes.
 // - "vacuum": give a table's free space back (VACUUM FULL `table`): it copies what's left, so the
 //   files table only once most of it has moved.
 
 import { MOVE_MIN, moveToGitHub } from '@/server/ghfiles';
-import { getBlob, getTree, isSha, pruneFiles, pruneListed, rebuildCopy, rebuildDrop, rebuildStart, rebuildSwap, unusedFiles } from '@/server/files';
+import { getBlob, getTree, isSha, moveToStore, pruneFiles, pruneListed, rebuildCopy, rebuildDrop, rebuildStart, rebuildSwap, unusedFiles } from '@/server/files';
 import { LAB_KEY } from '@/server/lab';
 import { ready } from '@/server/schema';
 import { SEEDS } from '@/server/seed';
+import { STORE_MIN, storeStatus } from '@/server/store';
 import { pruneTraces } from '@/server/traces';
 import { plain } from '../ndjson';
 
@@ -111,7 +114,7 @@ const VACUUM = ['orb_blobs', 'orb_trees', 'orb_traces', 'orb_trace_events', 'orb
 export async function POST(req: Request, ctx: { params: Promise<{ key: string }> }): Promise<Response> {
   const { key } = await ctx.params;
   if (key !== LAB_KEY) return plain(404, 'Not found');
-  const body = (await req.json().catch(() => null)) as { do?: unknown; world?: unknown; max?: unknown; days?: unknown; table?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { do?: unknown; world?: unknown; max?: unknown; days?: unknown; table?: unknown; move?: unknown; after?: unknown } | null;
   const db = await ready();
   const answer = (v: unknown) => Response.json(v, { headers: { 'cache-control': 'no-store' } });
   if (body?.do === 'github') {
@@ -130,10 +133,27 @@ export async function POST(req: Request, ctx: { params: Promise<{ key: string }>
     const worlds = await db.query(
       `select w.id, w.name, sum(b.size)::float8 as bytes from orb_worlds w join orb_trees t on t.sha = w.tree
          cross join lateral (select distinct value from jsonb_each_text(t.files)) f join orb_blobs b on b.sha = f.value
-       where w.id = any($1::text[]) and b.source is null and b.size >= $2 group by w.id, w.name order by bytes desc`,
+       where w.id = any($1::text[]) and (b.source is null or b.source like 'store:%') and b.size >= $2 group by w.id, w.name order by bytes desc`,
       [curated, MOVE_MIN],
     );
     return answer({ worlds });
+  }
+  if (body?.do === 'store') {
+    const store = await storeStatus();
+    if (body.move !== true) {
+      // Text files stay in the database whatever their size, so this counts more than will move.
+      const [left] = await db.query<{ files: number; bytes: number }>(`select count(*)::int as files, coalesce(sum(size), 0)::float8 as bytes from orb_blobs where source is null and size >= $1`, [STORE_MIN]);
+      return answer({ store, big_in_database: left });
+    }
+    if (!store.ok) return plain(409, `The file store isn't ready: ${store.error ?? 'not set up'}.`);
+    // The same room as a move to GitHub needs: each file's old bytes pass through the write-ahead log.
+    const [disk] = await db.query<{ bytes: number }>(`select (pg_database_size(current_database()) + (select coalesce(sum(size), 0) from pg_ls_waldir()))::float8 as bytes`);
+    if (disk.bytes > 1.6e9) return plain(409, `The disk holds ${Math.round(disk.bytes / 1e6)} MB with the write-ahead log: wait for Postgres to recycle it.`);
+    try {
+      return answer(await moveToStore(db, typeof body.after === 'string' && isSha(body.after) ? body.after : '', typeof body.max === 'number' ? body.max : 60e6));
+    } catch (e) {
+      return plain(502, `Moving files to the store failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
   }
   if (body?.do === 'prune') {
     const days = typeof body.days === 'number' && body.days >= 7 ? body.days : 14;
@@ -193,7 +213,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ key: string }>
       ask('wal', `select count(*)::int as files, coalesce(sum(size), 0)::float8 as bytes from pg_ls_waldir()`),
       ask('slots', `select slot_name, slot_type, active, pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)::float8 as retained from pg_replication_slots`),
       ask('settings', `select name, setting, unit from pg_settings where name in ('max_wal_size', 'min_wal_size', 'wal_keep_size', 'checkpoint_timeout', 'max_slot_wal_keep_size')`),
-      ask('files', `select coalesce(sum(size) filter (where source is null), 0)::float8 as kept, coalesce(sum(size) filter (where source is not null), 0)::float8 as on_github,
+      ask('files', `select coalesce(sum(size) filter (where source is null), 0)::float8 as kept, coalesce(sum(size) filter (where source like 'store:%'), 0)::float8 as in_store,
+        coalesce(sum(size) filter (where source is not null and source not like 'store:%'), 0)::float8 as on_github,
         pg_total_relation_size('orb_blobs')::float8 as table_bytes, coalesce(pg_total_relation_size(to_regclass('orb_blobs_next')), 0)::float8 as copy_bytes,
         to_regclass('orb_blobs_old') is not null as old_table from orb_blobs`),
     ])));
@@ -256,9 +277,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ key: string }>
   }
   if (body?.do === 'clear-traces') {
     // Every build trace at once (the nightly backup has them): TRUNCATE gives their disk back
-    // straight away, which a DELETE can't, even with the database read-only (one transaction may write).
+    // straight away, which a DELETE can't.
     try {
-      await db.query(`begin read write; truncate orb_trace_events, orb_trace_blobs, orb_traces; commit;`);
+      await db.query(`truncate orb_trace_events, orb_trace_blobs, orb_traces`);
       return answer({ cleared: true });
     } catch (e) {
       return plain(502, `clearing traces failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -273,5 +294,5 @@ export async function POST(req: Request, ctx: { params: Promise<{ key: string }>
       return plain(502, `checkpoint failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  return plain(400, 'Expected {do: "github" | "prune" | "vacuum" | "disk" | "checkpoint" | "trace-index" | "clear-traces" | "unused" | "prune-listed" | "rebuild" | "purchases", world?, days?, table?}.');
+  return plain(400, 'Expected {do: "github" | "store" | "prune" | "vacuum" | "disk" | "checkpoint" | "trace-index" | "clear-traces" | "unused" | "prune-listed" | "rebuild" | "purchases", world?, days?, table?}.');
 }

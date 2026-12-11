@@ -367,6 +367,11 @@ Browser (Next.js client)                              Vercel Functions (Node)   
   GitHub: `orb_blobs.source` names the file at the commit it came from, it is read from GitHub
   (then jsDelivr), checked against its hash, and the database keeps no copy
   (`src/server/ghfiles.ts`, when a curated game is imported; pages and files under 64 KB stay).
+  Other files of 64 KB and up that aren't text (models, pictures, sounds, video) are kept in Orb's
+  file store, Supabase Storage in the database's project: a private bucket only the server reads
+  and writes (`src/server/store.ts`; `orb_blobs.source` is then `store:<key>`, each stored copy
+  under a key of its own), so the database holds text and small files. Without a store, or when
+  it doesn't take a file, the database keeps the file as before.
   Files and trees nothing points at (a build's steps, an upload that never went in a world) can be
   forgotten from the lab two days after they were last stored.
 - AI: there is one kind of build. Every build is an agent job on the server (`/api/agent/jobs`,
@@ -426,6 +431,7 @@ Browser (Next.js client)                              Vercel Functions (Node)   
 |---|---|
 | `POSTGRES_URL` | Supabase pooled connection (set by integration). Absent → local PGlite in `.data/` |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | realtime (set by integration) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) | the file store for big files, Supabase Storage (set by integration; `ORB_STORE_URL`, `ORB_STORE_KEY` and `ORB_STORE_BUCKET` override them). Absent → every file stays in the database |
 | `ORB_SECRET` | HMAC secret for session cookies |
 | `ORB_ADMIN_TOKEN` | admin API (verify/feature worlds) |
 | `ANTHROPIC_API_KEY` | optional; if set, free tier uses Anthropic directly instead of AI Gateway |
@@ -634,7 +640,8 @@ Build traces (§8, `src/server/traces.ts`; no foreign keys, they outlive jobs an
   queries and lists), `payload` (the whole event as gzipped JSON), `size` (unzipped bytes).
 - `orb_trace_blobs`: system prompts, world files and screenshots, stored once. `sha` (sha256 of
   the bytes), `data`, `size`, `media_type`, `used_at`. Payloads point at them as `"orb-blob:<sha>"`
-  (a world's files as `{ path: sha }`).
+  (a world's files as `{ path: sha }`). A world's files that the file store or GitHub keeps aren't
+  copied here: the blob route reads a stored one from the file store.
 
 Product analytics (§6 Analytics) are rows of `orb_events`, kept 180 days: `id`, `at` (the
 server's clock: when the batch came, less how long before that the browser says it happened),
@@ -840,7 +847,7 @@ so a build and its repair round share a trace group. The lab's trace pages (key:
 |---|---|---|
 | `GET /lab/<key>/traces` | `?status=&kind=&provider=&q=` (words in the prompt) `&page=` | the traces, newest first, with totals (HTML) |
 | `GET /lab/<key>/traces/<id>` | | one trace: its facts, the other rounds of its chat turn, its whole timeline (HTML) |
-| `GET /lab/<key>/traces/blob/<sha>` | | a stored blob: images as themselves, anything else as sandboxed `text/plain`; `immutable` |
+| `GET /lab/<key>/traces/blob/<sha>` | | a stored blob (or a world's file that the file store keeps): images as themselves, anything else as sandboxed `text/plain`; `immutable` |
 | `GET /lab/<key>/traces/export` | `?id=` or the list's filters, `&since=<date>&limit=` (default 200, ≤ 2000), `&images=1` | `application/x-ndjson` download: one trace per line with all its events, payloads decoded and system prompts written out; screenshots as `orb-blob:<sha>` (data URLs with `images=1`), world files as `{ path: sha }` (each at the blob route). Newest `limit`, oldest first; with `since`, the first `limit` from then |
 | `GET /lab/<key>/space` | | where the database's space goes (JSON): world files still used and not, traces by age, and by world (`byWorld`: the worlds whose files take the most, by kind of file, the biggest files, current versions against older ones) |
 | `GET /lab/<key>/space?blob=<sha>`, `?tree=<sha>` | | one stored file's bytes, or one tree, to back them up before they go |

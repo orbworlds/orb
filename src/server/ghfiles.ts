@@ -1,12 +1,13 @@
 // World files read from GitHub instead of kept in the database: a game Orb imported from a public
 // GitHub repository (the curated open-source games, see ./seed.ts) has the same files there, so
 // those are read from the commit they came from (orb_blobs.source, see ./files.ts) and the
-// database keeps none of their bytes. Only files GitHub serves exactly as stored move (each is
-// fetched and checked first); what the importer rewrote (pages, modules, styles) and small files
-// stay. Remixes share the files, so they read them from GitHub too.
+// database keeps none of their bytes, nor does the file store (./store.ts). Only files GitHub
+// serves exactly as stored move (each is fetched and checked first); what the importer rewrote
+// (pages, modules, styles) and small files stay. Remixes share the files, so they read them from
+// GitHub too.
 
 import type { Db } from './db';
-import { FILE_LIMITS, sha256, sourceBytes } from './files';
+import { FILE_LIMITS, forgetStored, sha256, sourceBytes } from './files';
 import { download, parseRepoUrl, untar } from './importer';
 
 const WEB = process.env.ORB_GITHUB_WEB || 'https://github.com'; // overridable for tests
@@ -66,26 +67,33 @@ export async function moveToGitHub(db: Db, worldId: string, maxBytes = Infinity)
     if (path && !/\.html?$/i.test(path) && e.data.length >= MOVE_MIN && e.data.length <= FILE_LIMITS.file) paths.set(sha256(e.data), path);
   }
   if (!paths.size) return out;
-  const rows = await db.query<{ sha: string; size: number }>(`select sha, size from orb_blobs where sha = any($1::text[]) and source is null and size >= $2 order by sha`, [[...paths.keys()], MOVE_MIN]);
+  // The database's own copies, and the file store's.
+  const rows = await db.query<{ sha: string; size: number; source: string | null }>(
+    `select sha, size, source from orb_blobs where sha = any($1::text[]) and (source is null or source like 'store:%') and size >= $2 order by sha`,
+    [[...paths.keys()], MOVE_MIN],
+  );
   // As many as fit in the call's bytes (at least one).
   let budget = 0;
   const take = rows.filter((r, i) => (budget += Number(r.size)) <= maxBytes || i === 0);
   out.more = take.length < rows.length;
-  const queue = take.map((r) => r.sha);
+  const queue = [...take];
+  const stored: Array<{ sha: string; source: string | null }> = [];
   const work = async () => {
-    for (let sha = queue.shift(); sha; sha = queue.shift()) {
-      const source = `${ref.owner}/${ref.repo}@${commit}/${paths.get(sha)}`;
-      if (!(await sourceBytes(source, sha))) {
+    for (let r = queue.shift(); r; r = queue.shift()) {
+      const source = `${ref.owner}/${ref.repo}@${commit}/${paths.get(r.sha)}`;
+      if (!(await sourceBytes(source, r.sha))) {
         out.kept++;
         continue;
       }
-      const moved = await db.query<{ size: number }>(`update orb_blobs set source = $2, data = ''::bytea where sha = $1 and source is null returning size`, [sha, source]);
+      const moved = await db.query<{ size: number }>(`update orb_blobs set source = $2, data = ''::bytea where sha = $1 and source is not distinct from $3 returning size`, [r.sha, source, r.source]);
       if (moved[0]) {
         out.files++;
         out.bytes += Number(moved[0].size);
+        stored.push(r);
       }
     }
   };
   await Promise.all(Array.from({ length: 6 }, work));
+  await forgetStored(stored);
   return out;
 }

@@ -60,6 +60,7 @@ const BUILDER = device('builder');
 const PHOTOGRAPHER = device('photographer');
 const PHOTO_VISITOR = device('photovisitor');
 const FILMMAKER = device('filmmaker');
+const SHIPPER = device('shipper');
 const PAINTER = device('painter');
 const BUILDER2 = device('builder2');
 const SIGNUP_DEV = device('signup');
@@ -266,6 +267,11 @@ async function ensureServer() {
       ORB_GITHUB_API: url,
       ORB_GITHUB_CODELOAD: `${url}/codeload`,
       ORB_GITHUB_WEB: url,
+      // Big files that aren't text go to the fake file store (src/server/store.ts); the first key
+      // is one it refuses, like a project that takes only the other kind.
+      ORB_STORE_URL: `${url}/storage/v1`,
+      ORB_STORE_KEY: 'a-key-it-refuses',
+      SUPABASE_SERVICE_ROLE_KEY: FAKE.store.key,
     },
   });
 }
@@ -1928,6 +1934,59 @@ async function run() {
     );
     check('…and a bad since → 400', (await request('GET', `${lab}/export?since=sometime`)).status === 400);
     await request('DELETE', `/api/worlds/${w.id}`, { dev: TRACER });
+  });
+
+  await section('The file store', async () => {
+    if (!FAKE) return skip('big files in the file store', 'needs the fake file store (let the script start its own server)');
+    const lab = (body) => request('POST', `/lab/${LAB_KEY}/space`, { body });
+    const status = await lab({ do: 'store' });
+    check('the lab: the file store answers (with the key it takes)', status.status === 200 && status.json?.store?.ok === true && status.json?.store?.bucket === 'orb-files', status.text.slice(0, 200));
+    // A 3D model big enough to belong in the store, and not text.
+    const model = (label) => {
+      const b = Buffer.alloc(300_000);
+      b.write('glTF', 0, 'latin1');
+      b.writeUInt32LE(2, 4);
+      b.writeUInt32LE(b.length, 8);
+      b.write(`${label} ${TOKEN}`, 20);
+      return b;
+    };
+    const upload = async (bytes, name) => {
+      const part = (b) => request('POST', '/api/uploads/model', { dev: SHIPPER, raw: b, type: 'application/octet-stream' });
+      const p1 = await part(bytes.subarray(0, 200_000));
+      const p2 = await part(bytes.subarray(200_000));
+      return request('POST', '/api/uploads/model', { dev: SHIPPER, body: { parts: [p1.json?.sha, p2.json?.sha], name } });
+    };
+    const copies = (sha) => [...FAKE.store.objects.keys()].filter((k) => k.includes(sha));
+    const SHIP = model('a ship for the store');
+    const shipSha = crypto.createHash('sha256').update(SHIP).digest('hex');
+    const sent = await upload(SHIP, 'big-ship.glb');
+    check('a big model is kept in the file store, once', sent.status === 200 && sent.json?.sha === shipSha && copies(shipSha).length === 1 && FAKE.store.objects.get(copies(shipSha)[0]).equals(SHIP), { status: sent.status, copies: copies(shipSha).length });
+    const w = (await create(SHIPPER, { name: `Stored ${TOKEN}` })).json.world;
+    const built = await request('POST', '/api/agent/jobs', { dev: SHIPPER, body: { worldId: w.id, messages: [{ role: 'user', content: 'my ship at sea mockphoto' }], models: [{ sha: shipSha, name: 'big-ship.glb', type: 'glb' }], mode: 'build', code: '' } });
+    const v = (await get(SHIPPER, w.id)).json.world;
+    const file = await request('GET', `/api/tree/${v.tree}/models/big-ship.glb`);
+    check('…and the world that uses it serves it byte for byte', built.status === 200 && file.status === 200 && file.bytes.equals(SHIP), { build: built.status, file: file.status, size: file.bytes.length });
+    const traced = await request('GET', `/lab/${LAB_KEY}/traces/blob/${shipSha}`);
+    check('…and its trace reads the model from the store too (how the backup gets it)', traced.status === 200 && traced.bytes.equals(SHIP), traced.status);
+    check('…the same model again isn’t stored again', (await upload(SHIP, 'big-ship.glb')).status === 200 && copies(shipSha).length === 1);
+    // With the store down, the database keeps the file; the lab moves it over later.
+    const BOAT = model('a boat while the store is down');
+    const boatSha = crypto.createHash('sha256').update(BOAT).digest('hex');
+    FAKE.store.down = true;
+    const kept = await upload(BOAT, 'boat.glb').finally(() => (FAKE.store.down = false));
+    check('a store that’s down: the upload works all the same, kept in the database', kept.status === 200 && kept.json?.sha === boatSha && copies(boatSha).length === 0, { status: kept.status, copies: copies(boatSha).length });
+    const before = (await lab({ do: 'store' })).json?.big_in_database;
+    let moved = { files: 0, bytes: 0 };
+    for (let next = '', i = 0; next !== null && i < 50; i++) {
+      const r = await lab({ do: 'store', move: true, after: next });
+      if (r.status !== 200) break;
+      moved = { files: moved.files + r.json.files, bytes: moved.bytes + r.json.bytes };
+      next = r.json.next;
+    }
+    check('the lab moves what the database kept to the store', before?.files >= 1 && moved.files >= 1 && copies(boatSha).length === 1 && FAKE.store.objects.get(copies(boatSha)[0]).equals(BOAT), { before, moved, copies: copies(boatSha).length });
+    const disk = await lab({ do: 'disk' });
+    check('…and its disk report counts what the store holds', disk.status === 200 && disk.json?.files?.[0]?.in_store >= SHIP.length + BOAT.length, JSON.stringify(disk.json?.files).slice(0, 200));
+    await request('DELETE', `/api/worlds/${w.id}`, { dev: SHIPPER });
   });
 
   await section('Import', async () => {

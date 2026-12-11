@@ -3,7 +3,9 @@
 // - A blob is a file's bytes, keyed by sha256 (orb_blobs). Identical files are stored once. The
 //   bytes of a game imported from a public GitHub repository (and its remixes) can stay there:
 //   `source` names the file at the commit it came from, it is read from GitHub (checked against
-//   its sha) and the database keeps no copy (./ghfiles.ts moves them).
+//   its sha) and the database keeps no copy (./ghfiles.ts moves them). Other big files that aren't
+//   text (models, pictures, sounds) are kept in the file store (./store.ts; `source` is then
+//   "store:<key>"), so the database holds text and small files only.
 // - Files and trees nothing points at any more (a build's steps, an upload that never went in a
 //   world) can be forgotten two days on (pruneFiles, from the lab); storing one again makes it new.
 // - A tree is a manifest { "path/to/file.js": blobSha } keyed by the sha256 of its canonical JSON
@@ -15,9 +17,10 @@
 // A tree sha is a read capability (it can't be guessed without knowing every file), which is how
 // private worlds' files stay private while still loading inside the opaque-origin world frame.
 
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { SITE } from '../lib/site';
 import type { Db } from './db';
+import { STORE_MIN, storeDelete, storeGet, storeKey, storeOn, storePut } from './store';
 
 export const ENTRY = 'index.html';
 
@@ -206,20 +209,51 @@ function markStored(key: string): void {
 
 // -- blobs --------------------------------------------------------------------------------------
 
+/** Whether a file belongs in the file store (./store.ts): big and not text. Text and small files stay in the database. */
+const storable = (bytes: Uint8Array): boolean => storeOn() && bytes.length >= STORE_MIN && !isText(bytes);
+
+/** Forget stored copies whose rows are gone. A failure only leaves them there, taking room: it is logged, never thrown. */
+export async function forgetStored(rows: Array<{ sha: string; source: string | null }>): Promise<void> {
+  const copies = rows.flatMap((r): Array<[string, string]> => {
+    const key = storeKey(r.source);
+    return key ? [[r.sha, key]] : [];
+  });
+  if (copies.length) await storeDelete(copies).catch((e: unknown) => console.error('[orb] file store: copies left behind', e instanceof Error ? e.message : e));
+}
+
 /** Store bytes (or text) and return their sha. A file stored before counts as new again (pruneFiles keeps it). */
 export async function putBlob(db: Db, data: Uint8Array | string): Promise<{ sha: string; size: number }> {
   const bytes = toBytes(data);
   if (bytes.length > FILE_LIMITS.file) throw new FileError(`That file is too big (over ${Math.round(FILE_LIMITS.file / 1e6)} MB).`);
   const sha = sha256(bytes);
   if (!storedLately(`b:${sha}`)) {
-    // A big file already stored (an import tried again) isn't sent to the database again.
-    const kept = bytes.length > 256_000 ? (await db.query(`update orb_blobs set created_at = now() where sha = $1 returning sha`, [sha])).length > 0 : false;
+    const toStore = storable(bytes);
+    // A big file already stored (an import tried again) isn't sent again.
+    const kept = bytes.length > 256_000 || toStore ? (await db.query(`update orb_blobs set created_at = now() where sha = $1 returning sha`, [sha])).length > 0 : false;
     if (!kept) {
-      await db.query(
-        `insert into orb_blobs (sha, data, size) values ($1, $2, $3)
-         on conflict (sha) do update set created_at = now() where orb_blobs.created_at < now() - interval '1 day'`,
-        [sha, Buffer.from(bytes), bytes.length],
-      );
+      // A copy in the file store under a key of its own; if the store doesn't take it, the database keeps the bytes as before.
+      const key = toStore ? randomBytes(6).toString('hex') : null;
+      const stored = key
+        ? await storePut(sha, key, bytes).then(
+            () => true,
+            (e: unknown) => (console.error('[orb] file store: kept in the database instead', e instanceof Error ? e.message : e), false),
+          )
+        : false;
+      if (key && stored) {
+        const source = `store:${key}`;
+        const [row] = await db.query<{ source: string | null }>(
+          `insert into orb_blobs (sha, data, size, source) values ($1, ''::bytea, $2, $3) on conflict (sha) do update set created_at = now() returning source`,
+          [sha, bytes.length, source],
+        );
+        // Someone stored the same file meanwhile: theirs is the one kept.
+        if (row?.source !== source) await forgetStored([{ sha, source }]);
+      } else {
+        await db.query(
+          `insert into orb_blobs (sha, data, size) values ($1, $2, $3)
+           on conflict (sha) do update set created_at = now() where orb_blobs.created_at < now() - interval '1 day'`,
+          [sha, Buffer.from(bytes), bytes.length],
+        );
+      }
     }
     markStored(`b:${sha}`);
     blobCache.set(sha, bytes, bytes.length);
@@ -232,10 +266,46 @@ export async function getBlob(db: Db, sha: string): Promise<Uint8Array | null> {
   if (hit) return hit;
   const rows = await db.query<{ data: Uint8Array; source: string | null }>(`select data, source from orb_blobs where sha = $1`, [sha]);
   if (!rows[0]) return null;
-  const bytes = rows[0].source ? await sourceBytes(rows[0].source, sha) : rows[0].data;
-  if (!bytes) throw new Error(`GitHub didn't send ${rows[0].source}`);
+  const { source } = rows[0];
+  const key = storeKey(source);
+  const bytes = key ? await storeGet(sha, key) : source ? await sourceBytes(source, sha) : rows[0].data;
+  if (!bytes) throw new Error(key ? `The file store has no ${sha.slice(0, 12)}` : `GitHub didn't send ${source}`);
   blobCache.set(sha, bytes, bytes.length);
   return bytes;
+}
+
+/**
+ * Move files the database keeps to the file store: the next ones after `after` (by sha) that belong
+ * there, about `maxBytes` of them per call (`next` is where the following call goes on, null when
+ * done). Like a move to GitHub (./ghfiles.ts), each file's old bytes pass through Postgres's
+ * write-ahead log, which needs room on the disk until Postgres recycles it.
+ */
+export async function moveToStore(db: Db, after: string, maxBytes: number): Promise<{ files: number; bytes: number; text: number; next: string | null }> {
+  const out = { files: 0, bytes: 0, text: 0, next: null as string | null };
+  if (!storeOn()) return out;
+  const rows = await db.query<{ sha: string; size: number }>(`select sha, size from orb_blobs where source is null and size >= $1 and sha > $2 order by sha limit 2000`, [STORE_MIN, after]);
+  for (const r of rows) {
+    if (out.files && out.bytes + Number(r.size) > maxBytes) break;
+    out.next = r.sha;
+    const [row] = await db.query<{ data: Uint8Array }>(`select data from orb_blobs where sha = $1 and source is null`, [r.sha]);
+    if (!row) continue;
+    if (isText(row.data)) {
+      out.text++;
+      continue;
+    }
+    const key = randomBytes(6).toString('hex');
+    await storePut(r.sha, key, row.data);
+    const moved = await db.query(`update orb_blobs set source = $2, data = ''::bytea where sha = $1 and source is null returning sha`, [r.sha, `store:${key}`]);
+    if (!moved.length) {
+      await forgetStored([{ sha: r.sha, source: `store:${key}` }]);
+      continue;
+    }
+    out.files++;
+    out.bytes += Number(r.size);
+  }
+  // Fewer rows than asked for and all of them seen: nothing is left.
+  if (rows.length < 2000 && out.next === (rows[rows.length - 1]?.sha ?? null)) out.next = null;
+  return out;
 }
 
 const GITHUB_RAW = process.env.ORB_GITHUB_RAW || 'https://raw.githubusercontent.com'; // overridable for tests
@@ -342,12 +412,13 @@ export async function pruneListed(db: Db, trees: string[], blobs: string[]): Pro
       )
     : [];
   const b = blobs.length
-    ? await db.query<{ size: number }>(
+    ? await db.query<{ sha: string; size: number; source: string | null }>(
         `with used as (select distinct f.value as sha from orb_trees t, jsonb_each_text(t.files) as f)
-         delete from orb_blobs b where b.sha = any($1::text[]) and b.created_at < now() - interval '2 days' and not exists (select 1 from used u where u.sha = b.sha) returning b.size`,
+         delete from orb_blobs b where b.sha = any($1::text[]) and b.created_at < now() - interval '2 days' and not exists (select 1 from used u where u.sha = b.sha) returning b.sha, b.size, b.source`,
         [blobs],
       )
     : [];
+  await forgetStored(b);
   return { trees: t.length, blobs: b.length, bytes: b.reduce((n, r) => n + Number(r.size), 0) };
 }
 
@@ -363,7 +434,7 @@ export async function rebuildStart(db: Db): Promise<void> {
   await db.query(`alter table orb_blobs_next enable row level security`);
 }
 
-/** Copy the next rows, about `maxBytes` of bytes kept here (a file on GitHub counts for none). */
+/** Copy the next rows, about `maxBytes` of bytes kept here (a file on GitHub or in the file store counts for none). */
 export async function rebuildCopy(db: Db, maxBytes: number): Promise<{ rows: number; bytes: number; left: number }> {
   const rows = await db.query<{ sha: string; n: number }>(
     `select b.sha, (case when b.source is null then b.size else 0 end)::float8 as n from orb_blobs b
@@ -411,13 +482,14 @@ export async function pruneFiles(db: Db, limit = 1000): Promise<{ trees: number;
      returning t.sha`,
     [limit],
   );
-  const blobs = await db.query<{ size: number }>(
+  const blobs = await db.query<{ sha: string; size: number; source: string | null }>(
     `with used as (select distinct f.value as sha from orb_trees t, jsonb_each_text(t.files) as f)
      delete from orb_blobs b where b.created_at < now() - interval '2 days' and b.sha in (
        select x.sha from orb_blobs x where x.created_at < now() - interval '2 days' and not exists (select 1 from used u where u.sha = x.sha) limit $1)
-     returning b.size`,
+     returning b.sha, b.size, b.source`,
     [limit],
   );
+  await forgetStored(blobs);
   return { trees: trees.length, blobs: blobs.length, bytes: blobs.reduce((n, r) => n + Number(r.size), 0) };
 }
 

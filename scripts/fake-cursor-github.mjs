@@ -196,11 +196,47 @@ export function startFake(port = 0) {
     run.events = ev.map((e) => ({ ...e, id: id() }));
   }
 
+  // ---- Supabase Storage (Orb's file store, src/server/store.ts): buckets, and objects by "bucket/path" ----
+  const store = { key: 'test-store-key', buckets: new Set(), objects: new Map(), down: false };
+  function storage(req, res, p, raw) {
+    if (store.down) return send(res, 503, { message: 'Service Unavailable' });
+    if (req.headers.authorization !== `Bearer ${store.key}`) return send(res, 403, { message: 'Invalid key' });
+    let m;
+    if (req.method === 'POST' && p === '/bucket') {
+      const { id } = JSON.parse(raw.toString());
+      if (store.buckets.has(id)) return send(res, 409, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' });
+      store.buckets.add(id);
+      return send(res, 200, { name: id });
+    }
+    if (req.method === 'GET' && (m = /^\/bucket\/([\w-]+)$/.exec(p))) return store.buckets.has(m[1]) ? send(res, 200, { id: m[1], public: false }) : send(res, 404, { message: 'Bucket not found' });
+    if (req.method === 'DELETE' && (m = /^\/object\/([\w-]+)$/.exec(p))) {
+      for (const x of JSON.parse(raw.toString()).prefixes) store.objects.delete(`${m[1]}/${x}`);
+      return send(res, 200, []);
+    }
+    if ((m = /^\/object\/([\w-]+)\/(.+)$/.exec(p))) {
+      if (!store.buckets.has(m[1])) return send(res, 400, { statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' });
+      const name = `${m[1]}/${m[2]}`;
+      if (req.method === 'POST') {
+        store.objects.set(name, raw);
+        return send(res, 200, { Key: name });
+      }
+      if (req.method === 'GET') {
+        if (!store.objects.has(name)) return send(res, 400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
+        res.writeHead(200, { 'content-type': 'application/octet-stream' });
+        return res.end(store.objects.get(name));
+      }
+    }
+    return send(res, 404, { message: `fake storage: no route ${req.method} ${p}` });
+  }
+
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname;
-    let body = '';
-    for await (const c of req) body += c;
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const raw = Buffer.concat(chunks);
+    if (p.startsWith('/storage/v1/')) return storage(req, res, p.slice('/storage/v1'.length), raw);
+    const body = raw.toString();
     const json = body ? JSON.parse(body) : {};
     log.push(`${req.method} ${p}`);
     let m;
@@ -336,6 +372,8 @@ export function startFake(port = 0) {
         repos,
         agents,
         log,
+        /** Orb's file store: `objects` by "bucket/path", `down` to make it fail. */
+        store,
         /** A public repository with these files ({ path: string }), as codeload serves it (`push: false`: the token can't push to it). */
         addRepo: (name, files, { push = true } = {}) => {
           repos.set(name, { refs: {}, push });

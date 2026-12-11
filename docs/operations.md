@@ -10,6 +10,7 @@ Everything is set in Vercel's environment for the project `orb`.
 | Variable | Purpose |
 |---|---|
 | `POSTGRES_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Set by the Supabase integration (database + realtime) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY` | Set by the Supabase integration too: the file store for big files (see [Database space](#database-space)). `ORB_STORE_URL`, `ORB_STORE_KEY` and `ORB_STORE_BUCKET` (default `orb-files`) point it elsewhere |
 | `ORB_SECRET` | Session signing secret (set) |
 | `ORB_ADMIN_TOKEN` | Admin API: `POST /api/admin/worlds/<id>` with header `x-admin-token` and `{"verified": true, "featured": 50}` |
 | `ANTHROPIC_API_KEY` | Optional. Without it, free building uses the Vercel AI Gateway (needs AI Gateway credits or a card on file) |
@@ -116,10 +117,22 @@ can restrict the project and answer 402). Pulse's **Database** card shows the si
 tables, and `/lab/<key>/space` where it goes: world files still used and not, traces by age, and
 which worlds' files take the most. Most of a world's room is its pictures, models and sounds.
 
+- **Big files live in the file store, not the database.** Files of 64 KB and up that aren't text
+  (models, pictures, sounds, video) are kept in Supabase Storage, which has room of its own (1 GB
+  on the free plan, one file up to 50 MB, which is Orb's limit too): a private bucket, `orb-files`,
+  that only the server reads and writes, with the key the Supabase integration sets
+  ([`src/server/store.ts`](../src/server/store.ts)). Text and small files stay in the database, and
+  so does a file the store doesn't take (it is logged). `POST /lab/<key>/space {"do":"store"}` says
+  whether the store answers and how much the database still keeps that could move (text counts
+  there but stays); `{"do":"store","move":true,"after":"<next>"}` moves the next 60 MB or so, with
+  the same disk check and pace as a move to GitHub (below), and its answer's `next` is where the
+  following call goes on (`null`: done). Storage's use counts as the average over the billing
+  period too, and everything Supabase sends out (database and store together) against 5 GB a month.
 - **Games imported from GitHub keep their files on GitHub.** A curated open-source game's files
   that GitHub serves exactly as Orb stores them are read from the repository at the commit Orb
-  imported (GitHub's file host, then jsDelivr; checked against their hash), and the database keeps
-  only pages, rewritten modules and small files ([`src/server/ghfiles.ts`](../src/server/ghfiles.ts)).
+  imported (GitHub's file host, then jsDelivr; checked against their hash), and neither the database
+  nor the file store keeps them: only pages, rewritten modules and small files stay
+  ([`src/server/ghfiles.ts`](../src/server/ghfiles.ts)).
   New curated games move when they're imported; `POST /lab/<key>/space {"do":"github"}` lists the
   ones that could, and `{"do":"github","world":"<id>"}` moves one, about 60 MB per call (`more`
   says some are left). A file's old bytes pass through Postgres's write-ahead log first, and the

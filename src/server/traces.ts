@@ -19,7 +19,7 @@
 import { promisify } from 'node:util';
 import { gunzip, gzip } from 'node:zlib';
 import type { Db } from './db';
-import { sha256 } from './files';
+import { getBlob, sha256 } from './files';
 
 const zip = promisify(gzip);
 const unzip = promisify(gunzip);
@@ -606,9 +606,24 @@ export async function traceRounds(db: Db, group: string): Promise<Array<{ id: st
   return rows.map((r) => ({ id: r.id, kind: r.kind, status: r.status, startedAt: iso(r.started_at) }));
 }
 
+/** An image's kind from how its bytes begin (for a file traces keep no copy of, so no kind either). */
+function imageType(b: Uint8Array): string | null {
+  const at = (i: number, text: string) => Buffer.from(b.subarray(i, i + text.length)).toString('latin1') === text;
+  if (at(0, '\x89PNG')) return 'image/png';
+  if (at(0, '\xff\xd8\xff')) return 'image/jpeg';
+  if (at(0, 'GIF8')) return 'image/gif';
+  if (at(0, 'RIFF') && at(8, 'WEBP')) return 'image/webp';
+  if (at(4, 'ftypavif')) return 'image/avif';
+  return null;
+}
+
+/** Something a trace refers to: its own copy, or for a world's big file the one in the file store (./files.ts), which traces don't copy. */
 export async function traceBlob(db: Db, sha: string): Promise<{ data: Uint8Array; type: string | null } | null> {
   const rows = await db.query<{ data: Uint8Array; media_type: string | null }>(`select data, media_type from orb_trace_blobs where sha = $1`, [sha]);
-  return rows[0] ? { data: rows[0].data, type: rows[0].media_type } : null;
+  if (rows[0]) return { data: rows[0].data, type: rows[0].media_type };
+  const stored = await db.query(`select 1 from orb_blobs where sha = $1 and source like 'store:%'`, [sha]);
+  const data = stored[0] ? await getBlob(db, sha) : null;
+  return data ? { data, type: imageType(data) } : null;
 }
 
 /** `v` with its blob references inlined: text always, images (as data URLs) when asked. */
