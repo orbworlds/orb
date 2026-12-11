@@ -138,15 +138,16 @@ async function request(method, urlPath, opts = {}) {
 }
 
 const create = (dev, input) => request('POST', '/api/worlds', { dev, body: { code: html('world'), ...input } });
-/** A zip's files (Download .zip) as { path: text }. */
-const unzip = (buf) => {
+/** A zip's files (Download .zip) as { path: text } (`bytes`: as { path: Buffer }). */
+const unzip = (buf, bytes = false) => {
   const files = {};
   for (let i = 0; buf.length >= i + 30 && buf.readUInt32LE(i) === 0x04034b50; ) {
     const method = buf.readUInt16LE(i + 8);
     const size = buf.readUInt32LE(i + 18);
     const at = i + 30 + buf.readUInt16LE(i + 26) + buf.readUInt16LE(i + 28);
     const data = buf.subarray(at, at + size);
-    files[buf.subarray(i + 30, i + 30 + buf.readUInt16LE(i + 26)).toString('utf8')] = (method === 8 ? zlib.inflateRawSync(data) : data).toString('utf8');
+    const file = method === 8 ? zlib.inflateRawSync(data) : data;
+    files[buf.subarray(i + 30, i + 30 + buf.readUInt16LE(i + 26)).toString('utf8')] = bytes ? file : file.toString('utf8');
     i = at + size;
   }
   return files;
@@ -267,11 +268,10 @@ async function ensureServer() {
       ORB_GITHUB_API: url,
       ORB_GITHUB_CODELOAD: `${url}/codeload`,
       ORB_GITHUB_WEB: url,
-      // Big files that aren't text go to the fake file store (src/server/store.ts); the first key
-      // is one it refuses, like a project that takes only the other kind.
-      ORB_STORE_URL: `${url}/storage/v1`,
-      ORB_STORE_KEY: 'a-key-it-refuses',
-      SUPABASE_SERVICE_ROLE_KEY: FAKE.store.key,
+      // Big files that aren't text go to the fake file store (src/server/store.ts, scripts/fake-blob.mjs).
+      BLOB_READ_WRITE_TOKEN: FAKE.store.token,
+      VERCEL_BLOB_API_URL: `${url}/blob-api`,
+      VERCEL_BLOB_RETRIES: '0',
     },
   });
 }
@@ -1940,10 +1940,10 @@ async function run() {
     if (!FAKE) return skip('big files in the file store', 'needs the fake file store (let the script start its own server)');
     const lab = (body) => request('POST', `/lab/${LAB_KEY}/space`, { body });
     const status = await lab({ do: 'store' });
-    check('the lab: the file store answers (with the key it takes)', status.status === 200 && status.json?.store?.ok === true && status.json?.store?.bucket === 'orb-files', status.text.slice(0, 200));
+    check('the lab: the file store answers', status.status === 200 && status.json?.store?.on === true && status.json?.store?.ok === true, status.text.slice(0, 200));
     // A 3D model big enough to belong in the store, and not text.
     const model = (label) => {
-      const b = Buffer.alloc(300_000);
+      const b = Buffer.alloc(1_300_000);
       b.write('glTF', 0, 'latin1');
       b.writeUInt32LE(2, 4);
       b.writeUInt32LE(b.length, 8);
@@ -1952,29 +1952,43 @@ async function run() {
     };
     const upload = async (bytes, name) => {
       const part = (b) => request('POST', '/api/uploads/model', { dev: SHIPPER, raw: b, type: 'application/octet-stream' });
-      const p1 = await part(bytes.subarray(0, 200_000));
-      const p2 = await part(bytes.subarray(200_000));
+      const p1 = await part(bytes.subarray(0, 1_100_000));
+      const p2 = await part(bytes.subarray(1_100_000));
       return request('POST', '/api/uploads/model', { dev: SHIPPER, body: { parts: [p1.json?.sha, p2.json?.sha], name } });
     };
+    /** The store's copies of a file, by pathname. */
     const copies = (sha) => [...FAKE.store.objects.keys()].filter((k) => k.includes(sha));
     const SHIP = model('a ship for the store');
     const shipSha = crypto.createHash('sha256').update(SHIP).digest('hex');
     const sent = await upload(SHIP, 'big-ship.glb');
-    check('a big model is kept in the file store, once', sent.status === 200 && sent.json?.sha === shipSha && copies(shipSha).length === 1 && FAKE.store.objects.get(copies(shipSha)[0]).equals(SHIP), { status: sent.status, copies: copies(shipSha).length });
+    check('a big model is kept in the file store, once, as a model', sent.status === 200 && sent.json?.sha === shipSha && copies(shipSha).length === 1 && FAKE.store.objects.get(copies(shipSha)[0]).data.equals(SHIP) && FAKE.store.objects.get(copies(shipSha)[0]).type === 'model/gltf-binary' && copies(shipSha)[0].endsWith('.glb'), { status: sent.status, copies: copies(shipSha) });
+    check('…its parts on the way stayed in the database', copies(crypto.createHash('sha256').update(SHIP.subarray(0, 1_100_000)).digest('hex')).length === 0);
     const w = (await create(SHIPPER, { name: `Stored ${TOKEN}` })).json.world;
     const built = await request('POST', '/api/agent/jobs', { dev: SHIPPER, body: { worldId: w.id, messages: [{ role: 'user', content: 'my ship at sea mockphoto' }], models: [{ sha: shipSha, name: 'big-ship.glb', type: 'glb' }], mode: 'build', code: '' } });
     const v = (await get(SHIPPER, w.id)).json.world;
+    // The world's address of the model sends the browser on to the store's.
     const file = await request('GET', `/api/tree/${v.tree}/models/big-ship.glb`);
-    check('…and the world that uses it serves it byte for byte', built.status === 200 && file.status === 200 && file.bytes.equals(SHIP), { build: built.status, file: file.status, size: file.bytes.length });
+    const at = file.headers.get('location') ?? '';
+    check('…and the world that uses it sends the browser to the store for it', built.status === 200 && file.status === 307 && at.endsWith(`/blob-files/${copies(shipSha)[0]}`) && file.headers.get('access-control-allow-origin') === '*' && file.headers.get('cache-control') === 'public, max-age=300', { build: built.status, file: file.status, at });
+    const direct = at ? await fetch(at) : null;
+    const part = at ? await fetch(at, { headers: { range: 'bytes=0-3' } }) : null;
+    check('…where it is served byte for byte, as a model, to any page, in parts too', direct?.status === 200 && Buffer.from(await direct.arrayBuffer()).equals(SHIP) && direct.headers.get('content-type') === 'model/gltf-binary' && direct.headers.get('access-control-allow-origin') === '*' && part?.status === 206 && (await part.text()) === 'glTF', { status: direct?.status, type: direct?.headers.get('content-type'), part: part?.status });
+    const zip = await request('GET', `/api/worlds/${w.id}/zip`, { dev: SHIPPER });
+    check('…the world’s zip has the model (read from the store)', zip.status === 200 && unzip(zip.bytes, true)['models/big-ship.glb']?.equals(SHIP) === true, { status: zip.status, size: zip.bytes.length });
     const traced = await request('GET', `/lab/${LAB_KEY}/traces/blob/${shipSha}`);
     check('…and its trace reads the model from the store too (how the backup gets it)', traced.status === 200 && traced.bytes.equals(SHIP), traced.status);
     check('…the same model again isn’t stored again', (await upload(SHIP, 'big-ship.glb')).status === 200 && copies(shipSha).length === 1);
-    // With the store down, the database keeps the file; the lab moves it over later.
+    // With the store down, the database keeps the file and the app sends it; the lab moves it over later.
     const BOAT = model('a boat while the store is down');
     const boatSha = crypto.createHash('sha256').update(BOAT).digest('hex');
     FAKE.store.down = true;
     const kept = await upload(BOAT, 'boat.glb').finally(() => (FAKE.store.down = false));
     check('a store that’s down: the upload works all the same, kept in the database', kept.status === 200 && kept.json?.sha === boatSha && copies(boatSha).length === 0, { status: kept.status, copies: copies(boatSha).length });
+    const w2 = (await create(SHIPPER, { name: `Kept ${TOKEN}` })).json.world;
+    await request('POST', '/api/agent/jobs', { dev: SHIPPER, body: { worldId: w2.id, messages: [{ role: 'user', content: 'my boat mockphoto' }], models: [{ sha: boatSha, name: 'boat.glb', type: 'glb' }], mode: 'build', code: '' } });
+    const boatAt = `/api/tree/${(await get(SHIPPER, w2.id)).json.world.tree}/models/boat.glb`;
+    const fromApp = await request('GET', boatAt);
+    check('…and the app sends it itself', fromApp.status === 200 && fromApp.bytes.equals(BOAT) && fromApp.headers.get('content-type') === 'model/gltf-binary', fromApp.status);
     const before = (await lab({ do: 'store' })).json?.big_in_database;
     let moved = { files: 0, bytes: 0 };
     for (let next = '', i = 0; next !== null && i < 50; i++) {
@@ -1983,10 +1997,13 @@ async function run() {
       moved = { files: moved.files + r.json.files, bytes: moved.bytes + r.json.bytes };
       next = r.json.next;
     }
-    check('the lab moves what the database kept to the store', before?.files >= 1 && moved.files >= 1 && copies(boatSha).length === 1 && FAKE.store.objects.get(copies(boatSha)[0]).equals(BOAT), { before, moved, copies: copies(boatSha).length });
+    check('the lab moves what the database kept to the store', before?.files >= 1 && moved.files >= 1 && copies(boatSha).length === 1 && FAKE.store.objects.get(copies(boatSha)[0]).data.equals(BOAT), { before, moved, copies: copies(boatSha).length });
+    const moved2 = await request('GET', boatAt);
+    check('…and from then on the browser is sent there for it', moved2.status === 307 && (moved2.headers.get('location') ?? '').endsWith(`/blob-files/${copies(boatSha)[0]}`), moved2.status);
     const disk = await lab({ do: 'disk' });
     check('…and its disk report counts what the store holds', disk.status === 200 && disk.json?.files?.[0]?.in_store >= SHIP.length + BOAT.length, JSON.stringify(disk.json?.files).slice(0, 200));
     await request('DELETE', `/api/worlds/${w.id}`, { dev: SHIPPER });
+    await request('DELETE', `/api/worlds/${w2.id}`, { dev: SHIPPER });
   });
 
   await section('Import', async () => {
@@ -2247,10 +2264,15 @@ async function run() {
 // ------------------------------------------------------------------------------------------
 
 const server = await ensureServer();
+// A server that stops mid-run fails every check after it: say so, with its last words.
+let died = null;
+let running = true;
+server?.child.once('exit', (code, signal) => running && (died = `next dev stopped (${signal ?? code}) while the tests ran. Its last output:\n${server.log().slice(-3000)}`));
 try {
   await run();
 } finally {
+  running = false;
   await stopNext(server);
   FAKE?.close();
 }
-finish();
+finish({ onFail: () => died && console.log(`\n${died}`) });

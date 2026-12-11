@@ -69,7 +69,7 @@ export async function moveToGitHub(db: Db, worldId: string, maxBytes = Infinity)
   if (!paths.size) return out;
   // The database's own copies, and the file store's.
   const rows = await db.query<{ sha: string; size: number; source: string | null }>(
-    `select sha, size, source from orb_blobs where sha = any($1::text[]) and (source is null or source like 'store:%') and size >= $2 order by sha`,
+    `select sha, size, source from orb_blobs where sha = any($1::text[]) and (source is null or source like 'http%') and size >= $2 order by sha`,
     [[...paths.keys()], MOVE_MIN],
   );
   // As many as fit in the call's bytes (at least one).

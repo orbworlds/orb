@@ -42,7 +42,7 @@ export const MODEL_FILE_MAX = FILE_LIMITS.file;
 export async function uploadPart(db: Db, viewer: Viewer, bytes: Uint8Array): Promise<{ sha: string; size: number }> {
   if (!viewer.deviceHash && !viewer.userId) fail(400, 'device_required', 'Missing device key.');
   if (!bytes.length || bytes.length > UPLOAD_PART_MAX) fail(413, 'too_big', `A part can be up to ${UPLOAD_PART_MAX / 1e6} MB.`);
-  return putBlob(db, bytes);
+  return putBlob(db, bytes, { part: true });
 }
 
 /** A model's file name as the world keeps it: letters, digits, - _ . and spaces, ending in its type (null: not a model's). */

@@ -8,7 +8,7 @@
 // POST /lab/<key>/space {do}: make room.
 // - "github": the curated games whose files could come from GitHub, by bytes; with `world`, move
 //   that one's (src/server/ghfiles.ts).
-// - "store": whether the file store answers, and what the database still keeps that belongs there;
+// - "store": whether the file store takes a file, and what the database still keeps that belongs there;
 //   with `move`, move the next of it (src/server/files.ts moveToStore).
 // - "prune": forget traces older than `days` (14; the nightly backup has them) and files nothing
 //   uses (src/server/files.ts pruneFiles), as many as fit in a few minutes.
@@ -133,7 +133,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ key: string }>
     const worlds = await db.query(
       `select w.id, w.name, sum(b.size)::float8 as bytes from orb_worlds w join orb_trees t on t.sha = w.tree
          cross join lateral (select distinct value from jsonb_each_text(t.files)) f join orb_blobs b on b.sha = f.value
-       where w.id = any($1::text[]) and (b.source is null or b.source like 'store:%') and b.size >= $2 group by w.id, w.name order by bytes desc`,
+       where w.id = any($1::text[]) and (b.source is null or b.source like 'http%') and b.size >= $2 group by w.id, w.name order by bytes desc`,
       [curated, MOVE_MIN],
     );
     return answer({ worlds });
@@ -213,8 +213,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ key: string }>
       ask('wal', `select count(*)::int as files, coalesce(sum(size), 0)::float8 as bytes from pg_ls_waldir()`),
       ask('slots', `select slot_name, slot_type, active, pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)::float8 as retained from pg_replication_slots`),
       ask('settings', `select name, setting, unit from pg_settings where name in ('max_wal_size', 'min_wal_size', 'wal_keep_size', 'checkpoint_timeout', 'max_slot_wal_keep_size')`),
-      ask('files', `select coalesce(sum(size) filter (where source is null), 0)::float8 as kept, coalesce(sum(size) filter (where source like 'store:%'), 0)::float8 as in_store,
-        coalesce(sum(size) filter (where source is not null and source not like 'store:%'), 0)::float8 as on_github,
+      ask('files', `select coalesce(sum(size) filter (where source is null), 0)::float8 as kept, coalesce(sum(size) filter (where source like 'http%'), 0)::float8 as in_store,
+        coalesce(sum(size) filter (where source is not null and source not like 'http%'), 0)::float8 as on_github,
         pg_total_relation_size('orb_blobs')::float8 as table_bytes, coalesce(pg_total_relation_size(to_regclass('orb_blobs_next')), 0)::float8 as copy_bytes,
         to_regclass('orb_blobs_old') is not null as old_table from orb_blobs`),
     ])));

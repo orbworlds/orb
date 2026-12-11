@@ -1,36 +1,49 @@
 // The file store (src/server/store.ts, src/server/files.ts): big files that aren't text are kept
-// there instead of the database, each copy under a key of its own; text and small files stay; a
-// store that's down costs nothing but room; files the database still keeps can be moved; what
-// nothing uses is forgotten there too; a curated game's files go on to GitHub; and a trace reads
-// a stored file where it is — against an in-memory PGlite with the app's own schema and a
-// stand-in store and GitHub (fetch).
+// there instead of the database, each copy at an address of its own, as the kind of file its
+// bytes say; text and small files stay; a store that's down costs nothing but room; a browser is
+// sent to a stored file's address only for a name of the same kind; files the database still
+// keeps can be moved; what nothing uses is forgotten there too; a curated game's files go on to
+// GitHub; and a trace reads a stored file where it is — against an in-memory PGlite with the
+// app's own schema, a stand-in Vercel Blob (scripts/fake-blob.mjs) and a stand-in GitHub (fetch).
 import { register } from 'node:module';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import http from 'node:http';
 import zlib from 'node:zlib';
 import { PGlite } from '@electric-sql/pglite';
 import { DDL } from '../../../server/ddl.mjs';
+import { fakeBlob } from '../../../../scripts/fake-blob.mjs';
 
 register('./resolve-hooks.mjs', import.meta.url);
 
-const STORE = 'https://store.test/storage/v1';
-process.env.ORB_STORE_URL = STORE;
-// The first key is one the store refuses: the next is tried, and kept.
-process.env.ORB_STORE_KEY = 'an-old-key';
-process.env.SUPABASE_SERVICE_ROLE_KEY = 'the-key';
+/** The stand-in store, on a port of its own (the store's client makes real requests). */
+const store = fakeBlob();
+const server = http.createServer(async (req, res) => {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  if (!(await store.handle(req, res, Buffer.concat(chunks)))) res.writeHead(404).end();
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const STORE = `http://127.0.0.1:${server.address().port}`;
+process.env.BLOB_READ_WRITE_TOKEN = store.token;
+process.env.VERCEL_BLOB_API_URL = `${STORE}/blob-api`;
+process.env.VERCEL_BLOB_RETRIES = '0';
 
 const F = await import('../../../server/files.ts');
 const G = await import('../../../server/ghfiles.ts');
 const S = await import('../../../server/store.ts');
 
 const sha256 = (b) => createHash('sha256').update(b).digest('hex');
-/** Bytes that aren't text (zeros), told apart by `n`. */
-const binary = (size, n) => {
+/** Bytes that aren't text (zeros), told apart by `n`; `start` is how they begin (what says their kind). */
+const binary = (size, n, start = '') => {
   const b = Buffer.alloc(size);
+  b.write(start, 0, 'latin1');
   b.writeUInt32LE(n, 16);
   return b;
 };
+/** Big enough for the store. */
+const BIG = 1_100_000;
 
 function tarGz(top, files) {
   const blocks = [];
@@ -55,49 +68,17 @@ function tarGz(top, files) {
   return zlib.gzipSync(Buffer.concat(blocks));
 }
 
-/** The stand-in store: its buckets, its objects by "bucket/path", and what it was asked. */
-const store = { buckets: new Set(), objects: new Map(), asked: [], down: false, onPut: null };
 /** The stand-in GitHub, by address. */
 let site = {};
 const realFetch = globalThis.fetch;
-const json = (status, v) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
-
-async function storeFetch(path, init) {
-  const method = init.method ?? 'GET';
-  store.asked.push(`${method} ${path} ${init.headers?.authorization === 'Bearer the-key' ? 'ok' : 'refused'}`);
-  if (store.down) return new Response('Service Unavailable', { status: 503 });
-  if (init.headers?.authorization !== 'Bearer the-key') return json(403, { message: 'Invalid key' });
-  let m;
-  if (method === 'POST' && path === '/bucket') {
-    const { id } = JSON.parse(init.body);
-    if (store.buckets.has(id)) return json(409, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' });
-    store.buckets.add(id);
-    return json(200, { name: id });
-  }
-  if (method === 'GET' && (m = /^\/bucket\/([\w-]+)$/.exec(path))) return store.buckets.has(m[1]) ? json(200, { id: m[1], public: false }) : json(404, { message: 'Bucket not found' });
-  if (method === 'DELETE' && (m = /^\/object\/([\w-]+)$/.exec(path))) {
-    for (const p of JSON.parse(init.body).prefixes) store.objects.delete(`${m[1]}/${p}`);
-    return json(200, []);
-  }
-  if ((m = /^\/object\/([\w-]+)\/(.+)$/.exec(path))) {
-    if (!store.buckets.has(m[1])) return json(400, { statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' });
-    const name = `${m[1]}/${m[2]}`;
-    if (method === 'POST') {
-      store.objects.set(name, Buffer.from(init.body));
-      await store.onPut?.(name);
-      return json(200, { Key: name });
-    }
-    if (method === 'GET') return store.objects.has(name) ? new Response(store.objects.get(name)) : json(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });
-  }
-  return json(404, { message: 'no such route' });
-}
 
 describe('the file store', () => {
   let pg;
   let db;
   const row = async (sha) => (await db.query(`select source, octet_length(data)::int as n, size from orb_blobs where sha = $1`, [sha]))[0];
-  /** The store's copies of a file: ["orb-files/<sha[0:2]>/<sha>.<key>", …]. */
+  /** The store's copies of a file, by pathname: ["<sha[0:2]>/<sha>.<key>.<kind>", …]. */
   const copies = (sha) => [...store.objects.keys()].filter((k) => k.includes(sha));
+  const reads = () => store.asked.filter((a) => a.startsWith('GET ')).length;
 
   before(async () => {
     pg = new PGlite();
@@ -106,7 +87,7 @@ describe('the file store', () => {
     db = { kind: 'pglite', query: async (text, params = []) => (await pg.query(text, params)).rows };
     globalThis.fetch = async (url, init = {}) => {
       const u = String(url);
-      if (u.startsWith(STORE)) return storeFetch(u.slice(STORE.length), init);
+      if (u.startsWith(STORE)) return realFetch(url, init);
       const v = site[u];
       return v === undefined ? new Response('Not found', { status: 404 }) : new Response(v, { status: 200 });
     };
@@ -114,63 +95,95 @@ describe('the file store', () => {
   after(async () => {
     globalThis.fetch = realFetch;
     await pg?.close();
+    server.close();
   });
 
-  test('a big file that isn’t text is kept in the store, under a key of its own; the database keeps its row only', async () => {
-    const model = binary(200_000, 1);
+  test('a big file that isn’t text is kept in the store, at an address of its own, as its kind; the database keeps its row only', async () => {
+    const model = binary(BIG, 1, 'glTF');
     const { sha, size } = await F.putBlob(db, model);
     assert.equal(sha, sha256(model));
     assert.equal(size, model.length);
     const r = await row(sha);
-    assert.match(r.source, /^store:[0-9a-f]{12}$/);
     assert.deepEqual([r.n, r.size], [0, model.length]);
-    assert.deepEqual(copies(sha), [`orb-files/${sha.slice(0, 2)}/${sha}.${S.storeKey(r.source)}`]);
-    assert.deepEqual(store.objects.get(copies(sha)[0]), model);
-    assert.ok(store.buckets.has('orb-files'), 'the bucket is made on first use');
-    // The key the store refused was tried once; from then on the one it takes.
-    assert.deepEqual(store.asked.filter((a) => a.endsWith('refused')).length, 1);
-    assert.ok(store.asked.at(-1).endsWith('ok'));
+    const [copy] = copies(sha);
+    assert.match(copy, new RegExp(`^${sha.slice(0, 2)}/${sha}\\.[0-9a-f]{12}\\.glb$`));
+    assert.equal(r.source, `${STORE}/blob-files/${copy}`);
+    assert.ok(S.isStored(r.source));
+    const kept = store.objects.get(copy);
+    assert.ok(kept.data.equals(model));
+    assert.deepEqual([kept.type, kept.maxAge], ['model/gltf-binary', 31_536_000], 'served as a model, and kept by whoever fetched it');
+    // The same file again: nothing more is sent.
+    const asked = store.asked.length;
+    await (await import('../../../server/files.ts?again=1')).putBlob(db, model);
+    assert.deepEqual([copies(sha).length, store.asked.length], [1, asked]);
   });
 
-  test('text and small files stay in the database', async () => {
-    const page = Buffer.concat([Buffer.from('<!doctype html>'), Buffer.alloc(200_000, 32)]);
-    const small = binary(5_000, 2);
+  test('text and small files stay in the database, and so does a piece of an upload', async () => {
+    const page = Buffer.concat([Buffer.from('<!doctype html>'), Buffer.alloc(BIG, 32)]);
+    const small = binary(S.STORE_MIN - 1, 2);
     const before = store.objects.size;
     for (const b of [page, small]) {
       const { sha } = await F.putBlob(db, b);
       const r = await row(sha);
       assert.deepEqual([r.source, r.n], [null, b.length]);
     }
+    const part = binary(BIG, 3);
+    const { sha } = await F.putBlob(db, part, { part: true });
+    assert.deepEqual([(await row(sha)).source, (await row(sha)).n], [null, part.length]);
     assert.equal(store.objects.size, before);
   });
 
-  test('a stored file is read from the store; one the store has lost is an error, not an empty file', async () => {
-    const data = binary(90_000, 3);
-    const sha = sha256(data);
-    await db.query(`insert into orb_blobs (sha, data, size, source) values ($1, ''::bytea, $2, 'store:abc123')`, [sha, data.length]);
-    store.objects.set(`orb-files/${sha.slice(0, 2)}/${sha}.abc123`, data);
-    assert.deepEqual(Buffer.from(await F.getBlob(db, sha)), data);
+  test('what a file is, from how it begins', () => {
+    const kinds = { glTF: '.glb', '\x89PNG\r\n': '.png', '\xff\xd8\xff\xe0': '.jpg', GIF89a: '.gif', 'RIFF\0\0\0\0WEBP': '.webp', 'RIFF\0\0\0\0WAVE': '.wav', '\0\0\0\x20ftypavif': '.avif', '\0\0\0\x20ftypisom': '.mp4', '\0\0\0\x20ftypM4A ': '.m4a', '\0\0\0\x14ftypqt  ': '.mov', '\x1a\x45\xdf\xa3': '.webm', OggS: '.ogg', fLaC: '.flac', ID3: '.mp3', '\xff\xfb\x90': '.mp3', '\0asm': '.wasm', wOF2: '.woff2', wOFF: '.woff', OTTO: '.otf', '\xabKTX 20\xbb': '.ktx2', 'Kaydara FBX Binary': '.bin', '': '.bin' };
+    for (const [start, kind] of Object.entries(kinds)) assert.equal(F.kindOf(binary(64, 0, start)), kind, JSON.stringify(start));
+  });
 
-    const lost = binary(90_000, 4);
-    await db.query(`insert into orb_blobs (sha, data, size, source) values ($1, ''::bytea, $2, 'store:gone')`, [sha256(lost), lost.length]);
+  test('a stored file is read from the store; one the store has lost is an error, not an empty file', async () => {
+    const data = binary(BIG, 4);
+    const sha = sha256(data);
+    store.objects.set(`aa/${sha}.abc123.bin`, { data, type: 'application/octet-stream', maxAge: 60 });
+    await db.query(`insert into orb_blobs (sha, data, size, source) values ($1, ''::bytea, $2, $3)`, [sha, data.length, `${STORE}/blob-files/aa/${sha}.abc123.bin`]);
+    assert.ok(Buffer.from(await F.getBlob(db, sha)).equals(data));
+
+    const lost = binary(BIG, 5);
+    await db.query(`insert into orb_blobs (sha, data, size, source) values ($1, ''::bytea, $2, $3)`, [sha256(lost), lost.length, `${STORE}/blob-files/aa/${sha256(lost)}.gone.bin`]);
     await assert.rejects(() => F.getBlob(db, sha256(lost)), /file store has no/);
   });
 
+  test('a browser is sent to the store only for a stored file, under a name of the kind it is stored as', async () => {
+    const model = binary(BIG, 6, 'glTF');
+    const unknown = binary(BIG, 7, 'Kaydara FBX Binary');
+    const small = binary(5_000, 8, 'glTF');
+    const text = Buffer.alloc(BIG, 65);
+    for (const b of [model, unknown, small, text]) await F.putBlob(db, b);
+    const at = async (b, path) => F.storedAddress(db, sha256(b), path);
+    assert.equal(await at(model, 'models/ship.glb'), (await row(sha256(model))).source);
+    assert.equal(await at(model, 'models/ship.GLB'), (await row(sha256(model))).source);
+    assert.equal(await at(model, 'models/ship.png'), null, 'not as a picture');
+    assert.equal(await at(model, 'models/ship.json'), null, 'nor as text');
+    assert.equal(await at(unknown, 'models/walk.fbx'), (await row(sha256(unknown))).source, 'a kind with no type of its own is sent as plain bytes, there as here');
+    assert.equal(await at(unknown, 'models/walk.glb'), null);
+    assert.equal(await at(small, 'models/pebble.glb'), null, 'the database has it');
+    assert.equal(await at(text, 'data/big.txt'), null);
+    assert.equal(await at(binary(64, 9), 'nothing.glb'), null, 'no such file');
+  });
+
   test('a store that’s down: the database keeps the file, as before', async () => {
-    const data = binary(120_000, 5);
+    const data = binary(BIG, 10);
     store.down = true;
     try {
       const { sha } = await F.putBlob(db, data);
       const r = await row(sha);
       assert.deepEqual([r.source, r.n], [null, data.length]);
       assert.deepEqual(copies(sha), []);
+      assert.equal(await F.storedAddress(db, sha, 'a.bin'), null);
     } finally {
       store.down = false;
     }
   });
 
   test('a file stored twice at once: one copy stays', async () => {
-    const data = binary(100_000, 6);
+    const data = binary(BIG, 11);
     const sha = sha256(data);
     // While this copy is on its way, someone else's row gets there first.
     store.onPut = () => db.query(`insert into orb_blobs (sha, data, size) values ($1, $2, $3) on conflict do nothing`, [sha, data, data.length]);
@@ -184,34 +197,37 @@ describe('the file store', () => {
     assert.deepEqual(copies(sha), [], 'and the copy just sent is forgotten');
   });
 
-  test('files the database keeps move to the store, a call’s bytes at a time; text stays', async () => {
+  test('files the database keeps move to the store, a call’s bytes at a time; text, small files and files nothing uses stay', async () => {
     await db.query(`delete from orb_blobs`);
     store.objects.clear();
-    const files = [binary(100_000, 11), binary(100_000, 12), binary(100_000, 13), Buffer.alloc(100_000, 65), binary(1_000, 14)];
-    for (const b of files) await db.query(`insert into orb_blobs (sha, data, size) values ($1, $2, $3)`, [sha256(b), b, b.length]);
-    const first = await F.moveToStore(db, '', 150_000);
-    assert.deepEqual([first.files, first.bytes], [1, 100_000]);
+    const files = [binary(BIG, 21, 'glTF'), binary(BIG, 22), binary(BIG, 23), Buffer.alloc(BIG, 65), binary(1_000, 24)];
+    const unused = binary(BIG, 25);
+    for (const b of [...files, unused]) await db.query(`insert into orb_blobs (sha, data, size) values ($1, $2, $3)`, [sha256(b), b, b.length]);
+    await F.putTree(db, Object.fromEntries(files.map((b, i) => [`f${i}`, sha256(b)])));
+    const first = await F.moveToStore(db, '', BIG * 1.5);
+    assert.deepEqual([first.files, first.bytes], [1, BIG]);
     assert.ok(first.next, 'more to go');
     let next = first.next;
     const total = { files: first.files, text: first.text };
     while (next) {
-      const r = await F.moveToStore(db, next, 150_000);
+      const r = await F.moveToStore(db, next, BIG * 1.5);
       total.files += r.files;
       total.text += r.text;
       next = r.next;
     }
     assert.deepEqual(total, { files: 3, text: 1 });
     const rows = await db.query(`select sha, source, octet_length(data)::int as n from orb_blobs order by size, sha`);
-    assert.equal(rows.filter((r) => r.source?.startsWith('store:') && r.n === 0).length, 3);
-    assert.equal(rows.filter((r) => r.source === null).length, 2, 'the text file and the small one');
-    for (const b of files.slice(0, 3)) assert.deepEqual(store.objects.get(copies(sha256(b))[0]), b);
-    assert.deepEqual(await F.moveToStore(db, '', 150_000), { files: 0, bytes: 0, text: 1, next: null }, 'again: nothing more moves');
+    assert.equal(rows.filter((r) => S.isStored(r.source) && r.n === 0).length, 3);
+    assert.equal(rows.filter((r) => r.source === null).length, 3, 'the text file, the small one and the one nothing uses');
+    for (const b of files.slice(0, 3)) assert.ok(store.objects.get(copies(sha256(b))[0]).data.equals(b));
+    assert.ok(copies(sha256(files[0]))[0].endsWith('.glb') && copies(sha256(files[1]))[0].endsWith('.bin'));
+    assert.deepEqual(await F.moveToStore(db, '', BIG * 1.5), { files: 0, bytes: 0, text: 1, next: null }, 'again: nothing more moves');
   });
 
   test('files nothing uses are forgotten in the store too; what a world uses stays', async () => {
-    const used = binary(80_000, 21);
-    const unused = binary(80_000, 22);
-    const listed = binary(80_000, 23);
+    const used = binary(BIG, 31);
+    const unused = binary(BIG, 32);
+    const listed = binary(BIG, 33);
     for (const b of [used, unused, listed]) {
       await F.putBlob(db, b);
       await db.query(`update orb_blobs set created_at = now() - interval '3 days' where sha = $1`, [sha256(b)]);
@@ -219,7 +235,7 @@ describe('the file store', () => {
     await db.query(`insert into orb_worlds (id, name, tree) values ('w', 'W', $1)`, [await F.putTree(db, { 'a.bin': sha256(used) })]);
     assert.equal(copies(sha256(unused)).length, 1);
     const gone = await F.pruneListed(db, [], [sha256(listed), sha256(used)]);
-    assert.deepEqual([gone.blobs, gone.bytes], [1, 80_000]);
+    assert.deepEqual([gone.blobs, gone.bytes], [1, BIG]);
     assert.deepEqual(copies(sha256(listed)), []);
     await F.pruneFiles(db);
     assert.deepEqual(copies(sha256(unused)), []);
@@ -229,7 +245,7 @@ describe('the file store', () => {
 
   test('a curated game’s stored files go on to GitHub, and the store lets them go', async () => {
     const COMMIT = 'c0ffee'.padEnd(40, '0');
-    const model = binary(150_000, 31);
+    const model = binary(BIG, 41, 'glTF');
     const sha = sha256(model);
     site = {
       'https://github.com/o/r.git/info/refs?service=git-upload-pack': `0155${COMMIT} HEAD\0caps\n0000`,
@@ -243,11 +259,12 @@ describe('the file store', () => {
     assert.deepEqual([moved.files, moved.bytes, moved.kept], [1, model.length, 0]);
     assert.deepEqual(await row(sha), { source: `o/r@${COMMIT}/models/ship.glb`, n: 0, size: model.length });
     assert.deepEqual(copies(sha), []);
+    assert.equal(await F.storedAddress(db, sha, 'models/ship.glb'), null, 'the app sends it from GitHub now');
   });
 
   test('a trace reads a world’s big file from the store: traces keep no copy of it', async () => {
     const T = await import('../../../server/traces.ts');
-    const photo = Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), binary(150_000, 9)]);
+    const photo = binary(BIG, 51, '\x89PNG\r\n\x1a\n');
     const { sha } = await F.putBlob(db, photo);
     assert.equal(copies(sha).length, 1);
     const got = await T.traceBlob(db, sha);
@@ -257,24 +274,27 @@ describe('the file store', () => {
   });
 
   test('a file asked for twice at once is read once', async () => {
-    const model = binary(120_000, 31);
+    const model = binary(BIG, 61);
     const { sha } = await F.putBlob(db, model);
     // A new process: nothing read yet.
     const fresh = await import('../../../server/files.ts?fresh=1');
-    const before = store.asked.length;
+    const before = reads();
     const [a, b] = await Promise.all([fresh.getBlob(db, sha), fresh.getBlob(db, sha)]);
     assert.ok(Buffer.from(a).equals(model) && a === b);
-    assert.equal(store.asked.length - before, 1);
+    assert.equal(reads() - before, 1);
     assert.equal(await fresh.getBlob(db, sha), a, 'and kept for the next asker');
-    assert.equal(store.asked.length - before, 1);
+    assert.equal(reads() - before, 1);
   });
 
   test('the lab can ask whether the store answers', async () => {
-    assert.deepEqual(await S.storeStatus(), { on: true, bucket: 'orb-files', ok: true });
+    assert.deepEqual(await S.storeStatus(), { on: true, ok: true });
+    assert.equal(store.objects.get('robots.txt').data.toString(), 'User-agent: *\nDisallow: /\n', 'and search engines are told to stay out');
+    assert.deepEqual(await S.storeStatus(), { on: true, ok: true }, 'asked again, the same');
     store.down = true;
     try {
       const s = await S.storeStatus();
       assert.deepEqual([s.on, s.ok], [true, false]);
+      assert.ok(s.error);
     } finally {
       store.down = false;
     }

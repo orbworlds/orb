@@ -624,7 +624,7 @@ function imageType(b: Uint8Array): string | null {
 export async function traceBlob(db: Db, sha: string): Promise<{ data: Uint8Array; type: string | null } | null> {
   const rows = await db.query<{ data: Uint8Array; media_type: string | null }>(`select data, media_type from orb_trace_blobs where sha = $1`, [sha]);
   if (rows[0]) return { data: rows[0].data, type: rows[0].media_type };
-  const kept = await db.query(`select 1 from orb_blobs where sha = $1 and (source is null or source like 'store:%')`, [sha]);
+  const kept = await db.query(`select 1 from orb_blobs where sha = $1 and (source is null or source like 'http%')`, [sha]);
   const data = kept[0] ? await getBlob(db, sha) : null;
   return data ? { data, type: imageType(data) } : null;
 }

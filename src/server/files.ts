@@ -4,8 +4,8 @@
 //   bytes of a game imported from a public GitHub repository (and its remixes) can stay there:
 //   `source` names the file at the commit it came from, it is read from GitHub (checked against
 //   its sha) and the database keeps no copy (./ghfiles.ts moves them). Other big files that aren't
-//   text (models, pictures, sounds) are kept in the file store (./store.ts; `source` is then
-//   "store:<key>"), so the database holds text and small files only.
+//   text (models, pictures, sounds) are kept in the file store (./store.ts; `source` is then the
+//   copy's address there), so the database holds text and small files only.
 // - Files and trees nothing points at any more (a build's steps, an upload that never went in a
 //   world) can be forgotten two days on (pruneFiles, from the lab); storing one again makes it new.
 // - A tree is a manifest { "path/to/file.js": blobSha } keyed by the sha256 of its canonical JSON
@@ -17,10 +17,10 @@
 // A tree sha is a read capability (it can't be guessed without knowing every file), which is how
 // private worlds' files stay private while still loading inside the opaque-origin world frame.
 
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { SITE } from '../lib/site';
 import type { Db } from './db';
-import { STORE_MIN, storeDelete, storeGet, storeKey, storeOn, storePut } from './store';
+import { isStored, STORE_MIN, storeDelete, storeGet, storeOn, storePut } from './store';
 
 export const ENTRY = 'index.html';
 
@@ -215,41 +215,75 @@ function markStored(key: string): void {
 /** Whether a file belongs in the file store (./store.ts): big and not text. Text and small files stay in the database. */
 const storable = (bytes: Uint8Array): boolean => storeOn() && bytes.length >= STORE_MIN && !isText(bytes);
 
+/**
+ * What a binary file is, as a file extension, from how its bytes begin (".bin" when that doesn't
+ * say). The store serves a copy as that kind (contentType), and a browser is sent there only for
+ * a path of the same kind, so a file never arrives as something its name doesn't say.
+ */
+export function kindOf(b: Uint8Array): string {
+  const at = (i: number, text: string) => Buffer.from(b.subarray(i, i + text.length)).toString('latin1') === text;
+  if (at(0, 'glTF')) return '.glb';
+  if (at(0, '\x89PNG')) return '.png';
+  if (at(0, '\xff\xd8\xff')) return '.jpg';
+  if (at(0, 'GIF8')) return '.gif';
+  if (at(0, 'RIFF')) return at(8, 'WEBP') ? '.webp' : at(8, 'WAVE') ? '.wav' : '.bin';
+  if (at(4, 'ftyp')) return at(8, 'avif') || at(8, 'avis') ? '.avif' : at(8, 'M4A ') ? '.m4a' : at(8, 'qt  ') ? '.mov' : '.mp4';
+  if (at(0, '\x1a\x45\xdf\xa3')) return '.webm';
+  if (at(0, 'OggS')) return '.ogg';
+  if (at(0, 'fLaC')) return '.flac';
+  if (at(0, 'ID3') || (b[0] === 0xff && (b[1] & 0xe6) === 0xe2)) return '.mp3';
+  if (at(0, '\0asm')) return '.wasm';
+  if (at(0, 'wOF2')) return '.woff2';
+  if (at(0, 'wOFF')) return '.woff';
+  if (at(0, 'OTTO')) return '.otf';
+  if (at(0, '\xabKTX 20\xbb')) return '.ktx2';
+  return '.bin';
+}
+
 /** Forget stored copies whose rows are gone. A failure only leaves them there, taking room: it is logged, never thrown. */
-export async function forgetStored(rows: Array<{ sha: string; source: string | null }>): Promise<void> {
-  const copies = rows.flatMap((r): Array<[string, string]> => {
-    const key = storeKey(r.source);
-    return key ? [[r.sha, key]] : [];
-  });
+export async function forgetStored(rows: Array<{ source: string | null }>): Promise<void> {
+  const copies = rows.map((r) => r.source).filter(isStored);
   if (copies.length) await storeDelete(copies).catch((e: unknown) => console.error('[orb] file store: copies left behind', e instanceof Error ? e.message : e));
 }
 
-/** Store bytes (or text) and return their sha. A file stored before counts as new again (pruneFiles keeps it). */
-export async function putBlob(db: Db, data: Uint8Array | string): Promise<{ sha: string; size: number }> {
+/** When the store last took long to fail: for a minute after, it isn't asked (an import's files must not each wait on a store that is down). */
+let storeSlowAt = 0;
+
+/** A copy of a file in the store, as its kind says; null (and a line in the log) when the store doesn't take it. */
+async function toStore(sha: string, bytes: Uint8Array): Promise<string | null> {
+  if (Date.now() - storeSlowAt < 60_000) return null;
+  const ext = kindOf(bytes);
+  const began = Date.now();
+  return storePut(sha, bytes, ext, contentType(ext)).catch((e: unknown) => {
+    if (Date.now() - began > 10_000) storeSlowAt = Date.now();
+    console.error('[orb] file store: kept in the database instead', e instanceof Error ? e.message : e);
+    return null;
+  });
+}
+
+/**
+ * Store bytes (or text) and return their sha. A file stored before counts as new again (pruneFiles
+ * keeps it). `part` is for a piece of an upload still under way: it stays in the database until the
+ * whole file is put together, then nothing uses it.
+ */
+export async function putBlob(db: Db, data: Uint8Array | string, o: { part?: boolean } = {}): Promise<{ sha: string; size: number }> {
   const bytes = toBytes(data);
   if (bytes.length > FILE_LIMITS.file) throw new FileError(`That file is too big (over ${Math.round(FILE_LIMITS.file / 1e6)} MB).`);
   const sha = sha256(bytes);
   if (!storedLately(`b:${sha}`)) {
-    const toStore = storable(bytes);
+    const big = !o.part && storable(bytes);
     // A big file already stored (an import tried again) isn't sent again.
-    const kept = bytes.length > 256_000 || toStore ? (await db.query(`update orb_blobs set created_at = now() where sha = $1 returning sha`, [sha])).length > 0 : false;
+    const kept = bytes.length > 256_000 || big ? (await db.query(`update orb_blobs set created_at = now() where sha = $1 returning sha`, [sha])).length > 0 : false;
     if (!kept) {
-      // A copy in the file store under a key of its own; if the store doesn't take it, the database keeps the bytes as before.
-      const key = toStore ? randomBytes(6).toString('hex') : null;
-      const stored = key
-        ? await storePut(sha, key, bytes).then(
-            () => true,
-            (e: unknown) => (console.error('[orb] file store: kept in the database instead', e instanceof Error ? e.message : e), false),
-          )
-        : false;
-      if (key && stored) {
-        const source = `store:${key}`;
+      // A copy in the file store; if the store doesn't take it, the database keeps the bytes as before.
+      const source = big ? await toStore(sha, bytes) : null;
+      if (source) {
         const [row] = await db.query<{ source: string | null }>(
           `insert into orb_blobs (sha, data, size, source) values ($1, ''::bytea, $2, $3) on conflict (sha) do update set created_at = now() returning source`,
           [sha, bytes.length, source],
         );
         // Someone stored the same file meanwhile: theirs is the one kept.
-        if (row?.source !== source) await forgetStored([{ sha, source }]);
+        if (row?.source !== source) await forgetStored([{ source }]);
       } else {
         await db.query(
           `insert into orb_blobs (sha, data, size) values ($1, $2, $3)
@@ -279,23 +313,44 @@ async function readBlob(db: Db, sha: string): Promise<Uint8Array | null> {
   const rows = await db.query<{ data: Uint8Array; source: string | null }>(`select data, source from orb_blobs where sha = $1`, [sha]);
   if (!rows[0]) return null;
   const { source } = rows[0];
-  const key = storeKey(source);
-  const bytes = key ? await storeGet(sha, key) : source ? await sourceBytes(source, sha) : rows[0].data;
-  if (!bytes) throw new Error(key ? `The file store has no ${sha.slice(0, 12)}` : `GitHub didn't send ${source}`);
+  const bytes = isStored(source) ? await storeGet(source) : source ? await sourceBytes(source, sha) : rows[0].data;
+  if (!bytes) throw new Error(isStored(source) ? `The file store has no ${sha.slice(0, 12)}` : `GitHub didn't send ${source}`);
   blobCache.set(sha, bytes, bytes.length);
   return bytes;
+}
+
+/**
+ * For sending a file to a browser as `path`: the store's own address of it, when the store keeps
+ * it and serves it as the kind `path` says. The browser then fetches it there itself, and keeps
+ * it whichever version of the world asks next. Null: send its bytes (getBlob).
+ */
+export async function storedAddress(db: Db, sha: string, path: string): Promise<string | null> {
+  if (!storeOn()) return null;
+  const type = contentType(path);
+  // Text is never stored, nor a small file (one read lately tells): no need to look.
+  if (/^text\/|json|javascript|xml/.test(type)) return null;
+  const read = blobCache.get(sha);
+  if (read && read.length < STORE_MIN) return null;
+  const rows = await db.query<{ source: string | null }>(`select source from orb_blobs where sha = $1 and source like 'http%'`, [sha]);
+  const source = rows[0]?.source;
+  return isStored(source) && contentType(new URL(source).pathname) === type ? source : null;
 }
 
 /**
  * Move files the database keeps to the file store: the next ones after `after` (by sha) that belong
  * there, about `maxBytes` of them per call (`next` is where the following call goes on, null when
  * done). Like a move to GitHub (./ghfiles.ts), each file's old bytes pass through Postgres's
- * write-ahead log, which needs room on the disk until Postgres recycles it.
+ * write-ahead log, which needs room on the disk until Postgres recycles it. Pieces of uploads
+ * (files nothing uses) stay: they are forgotten soon.
  */
 export async function moveToStore(db: Db, after: string, maxBytes: number): Promise<{ files: number; bytes: number; text: number; next: string | null }> {
   const out = { files: 0, bytes: 0, text: 0, next: null as string | null };
   if (!storeOn()) return out;
-  const rows = await db.query<{ sha: string; size: number }>(`select sha, size from orb_blobs where source is null and size >= $1 and sha > $2 order by sha limit 2000`, [STORE_MIN, after]);
+  const rows = await db.query<{ sha: string; size: number }>(
+    `with used as (select distinct f.value as sha from orb_trees t, jsonb_each_text(t.files) as f)
+     select b.sha, b.size from orb_blobs b where b.source is null and b.size >= $1 and b.sha > $2 and exists (select 1 from used u where u.sha = b.sha) order by b.sha limit 2000`,
+    [STORE_MIN, after],
+  );
   for (const r of rows) {
     if (out.files && out.bytes + Number(r.size) > maxBytes) break;
     out.next = r.sha;
@@ -305,11 +360,11 @@ export async function moveToStore(db: Db, after: string, maxBytes: number): Prom
       out.text++;
       continue;
     }
-    const key = randomBytes(6).toString('hex');
-    await storePut(r.sha, key, row.data);
-    const moved = await db.query(`update orb_blobs set source = $2, data = ''::bytea where sha = $1 and source is null returning sha`, [r.sha, `store:${key}`]);
+    const ext = kindOf(row.data);
+    const source = await storePut(r.sha, row.data, ext, contentType(ext));
+    const moved = await db.query(`update orb_blobs set source = $2, data = ''::bytea where sha = $1 and source is null returning sha`, [r.sha, source]);
     if (!moved.length) {
-      await forgetStored([{ sha: r.sha, source: `store:${key}` }]);
+      await forgetStored([{ source }]);
       continue;
     }
     out.files++;

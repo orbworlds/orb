@@ -5,9 +5,12 @@
 // immutable (a tree never changes). A file opened directly (not inside the world frame) is still
 // sandboxed by its CSP, so it can never act as Orb's own origin. A Range request gets just those
 // bytes (206): Safari plays a video only so. A folder's address goes on to its index.html (308),
-// where the page's relative links resolve inside the folder (see folderPage).
+// where the page's relative links resolve inside the folder (see folderPage). A big file the file
+// store keeps (src/server/store.ts) isn't sent from here: the browser is sent on to the store's
+// address of it (307), which its CDN serves whatever the size and which stays the same from one
+// version of the world to the next, so a model is downloaded once, not at every change.
 
-import { contentType, ENTRY, folderPage, getBlob, getTree, isSha } from '@/server/files';
+import { contentType, ENTRY, folderPage, getBlob, getTree, isSha, storedAddress } from '@/server/files';
 import { ready } from '@/server/schema';
 
 const SANDBOX_CSP = 'sandbox allow-scripts allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads';
@@ -63,6 +66,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ sha: string; pa
       if (!tree[p]) p = p ? `${p.replace(/\/$/, '')}/${ENTRY}` : ENTRY;
       const blobSha = tree[p];
       if (!blobSha) return notFound();
+      const stored = await storedAddress(db, blobSha, p);
+      // Kept for minutes only, by browsers and the CDN: a file's place in the store can change.
+      if (stored) return new Response(null, { status: 307, headers: { ...BASE_HEADERS, location: stored, 'cache-control': 'public, max-age=300', 'cdn-cache-control': 'public, max-age=300' } });
       const bytes = await getBlob(db, blobSha);
       if (!bytes) return notFound();
       const headers = { ...BASE_HEADERS, 'content-type': contentType(p), 'accept-ranges': 'bytes', etag: `"${blobSha}"` };

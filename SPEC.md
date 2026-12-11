@@ -367,11 +367,16 @@ Browser (Next.js client)                              Vercel Functions (Node)   
   GitHub: `orb_blobs.source` names the file at the commit it came from, it is read from GitHub
   (then jsDelivr), checked against its hash, and the database keeps no copy
   (`src/server/ghfiles.ts`, when a curated game is imported; pages and files under 64 KB stay).
-  Other files of 64 KB and up that aren't text (models, pictures, sounds, video) are kept in Orb's
-  file store, Supabase Storage in the database's project: a private bucket only the server reads
-  and writes (`src/server/store.ts`; `orb_blobs.source` is then `store:<key>`, each stored copy
-  under a key of its own), so the database holds text and small files. Without a store, or when
-  it doesn't take a file, the database keeps the file as before.
+  Other files of 1 MB and up that aren't text (models, pictures, sounds, video) are kept in Orb's
+  file store, a public Vercel Blob store connected to the project (`src/server/store.ts`):
+  `orb_blobs.source` is then the stored copy's address, which can't be guessed (the file's hash
+  and a random key) and which Vercel's CDN serves as the kind of file the bytes are. Asked for
+  such a file under a name of that kind, `/api/tree/<sha>/<path>` sends the browser on to that
+  address (307, kept five minutes): the CDN serves it whatever its size (the app's own responses
+  are kept only up to 10 MB), and the browser keeps it from one version of the world to the next.
+  Under a name of another kind the app sends the bytes itself. So the database holds text and
+  files under 1 MB. Without a store, or when it doesn't take a file, the database keeps the file
+  as before.
   Files and trees nothing points at (a build's steps, an upload that never went in a world) can be
   forgotten from the lab two days after they were last stored.
 - AI: there is one kind of build. Every build is an agent job on the server (`/api/agent/jobs`,
@@ -431,7 +436,7 @@ Browser (Next.js client)                              Vercel Functions (Node)   
 |---|---|
 | `POSTGRES_URL` | Supabase pooled connection (set by integration). Absent → local PGlite in `.data/` |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | realtime (set by integration) |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) | the file store for big files, Supabase Storage (set by integration; `ORB_STORE_URL`, `ORB_STORE_KEY` and `ORB_STORE_BUCKET` override them). Absent → every file stays in the database |
+| `BLOB_READ_WRITE_TOKEN` (or `BLOB_STORE_ID`, with Vercel's OIDC) | the file store for big files, a public Vercel Blob store (set by Vercel when the store is connected to the project). Absent → every file stays in the database |
 | `ORB_SECRET` | HMAC secret for session cookies |
 | `ORB_ADMIN_TOKEN` | admin API (verify/feature worlds) |
 | `ANTHROPIC_API_KEY` | optional; if set, free tier uses Anthropic directly instead of AI Gateway |
