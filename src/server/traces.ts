@@ -109,7 +109,10 @@ async function putBlobs(db: Db, blobs: TraceBlob[]): Promise<void> {
 const FILE_TYPES: Record<string, string> = { html: 'text/html', htm: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', md: 'text/markdown', txt: 'text/plain', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif' };
 const fileType = (path: string): string | null => FILE_TYPES[path.slice(path.lastIndexOf('.') + 1).toLowerCase()] ?? null;
 
-/** A world's files (path → sha), their bytes copied from the world's own storage (orb_trees and orb_blobs, see ./files.ts). */
+/** Files this big are copied only when they are text: a model, a picture or a sound stays where the world keeps it (traceBlob reads it there). */
+const COPY_UNDER = 64_000;
+
+/** A world's files (path → sha), their bytes copied from the world's own storage (orb_trees and orb_blobs, see ./files.ts): its text and its small files. */
 async function putTreeBlobs(db: Db, tree: string): Promise<Record<string, string> | null> {
   const rows = await db.query<{ files: unknown }>(`select files from orb_trees where sha = $1`, [tree]);
   if (!rows[0]) return null;
@@ -125,9 +128,9 @@ async function putTreeBlobs(db: Db, tree: string): Promise<Record<string, string
       await db.query(
         `insert into orb_trace_blobs (sha, data, size, media_type)
          select b.sha, b.data, b.size, m.type from orb_blobs b join unnest($1::text[], $2::text[]) as m(sha, type) on m.sha = b.sha
-         where b.source is null
+         where b.source is null and (b.size < $3 or m.type like 'text/%' or m.type in ('application/json', 'image/svg+xml'))
          on conflict (sha) do nothing`,
-        [missing, missing.map((s) => types.get(s) ?? null)],
+        [missing, missing.map((s) => types.get(s) ?? null), COPY_UNDER],
       );
     }
     part.forEach(remember);
@@ -617,12 +620,12 @@ function imageType(b: Uint8Array): string | null {
   return null;
 }
 
-/** Something a trace refers to: its own copy, or for a world's big file the one in the file store (./files.ts), which traces don't copy. */
+/** Something a trace refers to: its own copy, or for a world's big file the world's (./files.ts), which traces don't copy. One GitHub keeps is read there, not here. */
 export async function traceBlob(db: Db, sha: string): Promise<{ data: Uint8Array; type: string | null } | null> {
   const rows = await db.query<{ data: Uint8Array; media_type: string | null }>(`select data, media_type from orb_trace_blobs where sha = $1`, [sha]);
   if (rows[0]) return { data: rows[0].data, type: rows[0].media_type };
-  const stored = await db.query(`select 1 from orb_blobs where sha = $1 and source like 'store:%'`, [sha]);
-  const data = stored[0] ? await getBlob(db, sha) : null;
+  const kept = await db.query(`select 1 from orb_blobs where sha = $1 and (source is null or source like 'store:%')`, [sha]);
+  const data = kept[0] ? await getBlob(db, sha) : null;
   return data ? { data, type: imageType(data) } : null;
 }
 

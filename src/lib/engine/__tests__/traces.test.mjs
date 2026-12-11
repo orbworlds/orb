@@ -97,9 +97,14 @@ describe('traces in the database', () => {
   test('an agent build, start to end', async () => {
     const html = Buffer.from('<!doctype html><title>Glow</title>');
     const index = { sha: sha256(html) };
-    const tree = sha256(JSON.stringify({ 'index.html': index.sha }));
-    await db.query(`insert into orb_blobs (sha, data, size) values ($1, $2, $3)`, [index.sha, html, html.length]);
-    await db.query(`insert into orb_trees (sha, files, size, count) values ($1, $2::jsonb, $3, 1)`, [tree, JSON.stringify({ 'index.html': index.sha }), html.length]);
+    // A big model and a big picture stay with the world; big text (a long script) is copied like the rest.
+    const model = Buffer.concat([Buffer.from('glTF'), Buffer.alloc(70_000, 7)]);
+    const photo = Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), Buffer.alloc(70_000, 9)]);
+    const script = Buffer.from(`// a long script\n${'let a = 1;\n'.repeat(7000)}`);
+    const files = { 'index.html': index.sha, 'models/ship.glb': sha256(model), 'art/sky.png': sha256(photo), 'src/long.js': sha256(script) };
+    const tree = sha256(JSON.stringify(files));
+    for (const b of [html, model, photo, script]) await db.query(`insert into orb_blobs (sha, data, size) values ($1, $2, $3)`, [sha256(b), b, b.length]);
+    await db.query(`insert into orb_trees (sha, files, size, count) values ($1, $2::jsonb, $3, 4)`, [tree, JSON.stringify(files), html.length + model.length + photo.length + script.length]);
     const t = traces.startTrace(
       db,
       { id: 'TRACEagent0000000000001', group: 'chat-msg-1', kind: 'agent', worldId: 'w1', owner: { deviceHash: 'd'.repeat(64), userId: 'u1' }, provider: 'anthropic', model: 'claude-test', mode: 'build', prompt: 'a glowing garden', meta: { effort: 'high' } },
@@ -141,8 +146,8 @@ describe('traces in the database', () => {
     const [input, lookEv, step] = events;
     assert.match(input.payload.system, /^orb-blob:[a-f0-9]{64}$/);
     assert.equal(input.payload.messages[0].content[1].data, `orb-blob:${sha(WEBP)}`, 'the request screenshot is a blob');
-    assert.deepEqual(input.payload.files, { 'index.html': index.sha });
-    assert.equal(input.summary.files, 1);
+    assert.deepEqual(input.payload.files, files);
+    assert.equal(input.summary.files, 4);
     assert.equal(lookEv.summary.outcome, 'seen');
     assert.equal(lookEv.summary.shots, 1);
     assert.equal(lookEv.payload.answer.result.shots[0].dataUrl, `orb-blob:${sha(WEBP)}`);
@@ -152,7 +157,7 @@ describe('traces in the database', () => {
     assert.equal(step.summary.thinking, 'Let me look.'.length);
     assert.equal(events[3].summary.status, 529);
     assert.deepEqual(events[4].summary, { chars: [JSON.stringify([{ role: 'user', content: 'x'.repeat(100) }]).length, JSON.stringify([{ role: 'user', content: 'x'.repeat(10) }]).length], messages: [1, 1] });
-    assert.deepEqual(events[9].payload.files, { 'index.html': index.sha }, 'the files at the end');
+    assert.deepEqual(events[9].payload.files, files, 'the files at the end');
 
     const shot = await traces.traceBlob(db, sha(WEBP));
     assert.equal(shot.type, 'image/webp');
@@ -160,6 +165,14 @@ describe('traces in the database', () => {
     const page = await traces.traceBlob(db, index.sha);
     assert.equal(Buffer.from(page.data).toString('utf8'), '<!doctype html><title>Glow</title>');
     assert.match(page.type, /^text\/html/);
+    // The trace has its own copy of the world's text, however long; a big model or picture is read where the world keeps it.
+    const copied = (await db.query(`select sha from orb_trace_blobs where sha = any($1::text[])`, [Object.values(files)])).map((r) => r.sha).sort();
+    assert.deepEqual(copied, [index.sha, sha256(script)].sort());
+    const ship = await traces.traceBlob(db, sha256(model));
+    assert.ok(Buffer.from(ship.data).equals(model));
+    assert.equal(ship.type, null);
+    assert.equal((await traces.traceBlob(db, sha256(photo))).type, 'image/png');
+    assert.equal(await traces.traceBlob(db, sha256('no such file')), null);
   });
 
   test('a second trace with the same system prompt stores it once; the rounds of a chat turn go together', async () => {

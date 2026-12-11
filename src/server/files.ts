@@ -195,7 +195,10 @@ class Lru<V> {
 }
 
 const treeCache = new Lru<Tree>(400);
-const blobCache = new Lru<Uint8Array>(48_000_000);
+/** Files read lately, the biggest included: a model too big for the CDN to keep (over 10 MB) is asked for here at every load of its world, and must not be read from storage each time. */
+const blobCache = new Lru<Uint8Array>(384_000_000);
+/** Reads under way, by sha: a file asked for twice at once is read once. */
+const reading = new Map<string, Promise<Uint8Array | null>>();
 
 /** Trees and blobs this process stored (or found stored) in the last hour: not written again. Older ones are, as pruneFiles may have forgotten them since. */
 const storedAt = new Map<string, number>();
@@ -264,6 +267,15 @@ export async function putBlob(db: Db, data: Uint8Array | string): Promise<{ sha:
 export async function getBlob(db: Db, sha: string): Promise<Uint8Array | null> {
   const hit = blobCache.get(sha);
   if (hit) return hit;
+  let read = reading.get(sha);
+  if (!read) {
+    read = readBlob(db, sha).finally(() => reading.delete(sha));
+    reading.set(sha, read);
+  }
+  return read;
+}
+
+async function readBlob(db: Db, sha: string): Promise<Uint8Array | null> {
   const rows = await db.query<{ data: Uint8Array; source: string | null }>(`select data, source from orb_blobs where sha = $1`, [sha]);
   if (!rows[0]) return null;
   const { source } = rows[0];

@@ -640,8 +640,9 @@ Build traces (§8, `src/server/traces.ts`; no foreign keys, they outlive jobs an
   queries and lists), `payload` (the whole event as gzipped JSON), `size` (unzipped bytes).
 - `orb_trace_blobs`: system prompts, world files and screenshots, stored once. `sha` (sha256 of
   the bytes), `data`, `size`, `media_type`, `used_at`. Payloads point at them as `"orb-blob:<sha>"`
-  (a world's files as `{ path: sha }`). A world's files that the file store or GitHub keeps aren't
-  copied here: the blob route reads a stored one from the file store.
+  (a world's files as `{ path: sha }`). Only a world's text and its small files are copied here: a
+  big model, picture or sound (64 KB and up) stays where the world keeps it, and the blob route
+  reads it there (one that GitHub keeps is on GitHub).
 
 Product analytics (§6 Analytics) are rows of `orb_events`, kept 180 days: `id`, `at` (the
 server's clock: when the batch came, less how long before that the browser says it happened),
@@ -847,7 +848,7 @@ so a build and its repair round share a trace group. The lab's trace pages (key:
 |---|---|---|
 | `GET /lab/<key>/traces` | `?status=&kind=&provider=&q=` (words in the prompt) `&page=` | the traces, newest first, with totals (HTML) |
 | `GET /lab/<key>/traces/<id>` | | one trace: its facts, the other rounds of its chat turn, its whole timeline (HTML) |
-| `GET /lab/<key>/traces/blob/<sha>` | | a stored blob (or a world's file that the file store keeps): images as themselves, anything else as sandboxed `text/plain`; `immutable` |
+| `GET /lab/<key>/traces/blob/<sha>` | | a stored blob (or a world's big file, from where the world keeps it): images as themselves, anything else as sandboxed `text/plain`; `immutable` |
 | `GET /lab/<key>/traces/export` | `?id=` or the list's filters, `&since=<date>&limit=` (default 200, ≤ 2000), `&images=1` | `application/x-ndjson` download: one trace per line with all its events, payloads decoded and system prompts written out; screenshots as `orb-blob:<sha>` (data URLs with `images=1`), world files as `{ path: sha }` (each at the blob route). Newest `limit`, oldest first; with `since`, the first `limit` from then |
 | `GET /lab/<key>/space` | | where the database's space goes (JSON): world files still used and not, traces by age, and by world (`byWorld`: the worlds whose files take the most, by kind of file, the biggest files, current versions against older ones) |
 | `GET /lab/<key>/space?blob=<sha>`, `?tree=<sha>` | | one stored file's bytes, or one tree, to back them up before they go |

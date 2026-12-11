@@ -253,10 +253,20 @@ describe('the file store', () => {
     const got = await T.traceBlob(db, sha);
     assert.equal(got.type, 'image/png');
     assert.ok(Buffer.from(got.data).equals(photo));
-    // What the database keeps is a trace's to read only once the trace has its own copy.
-    const text = await F.putBlob(db, 'hello '.repeat(20_000));
-    assert.equal(await T.traceBlob(db, text.sha), null);
     assert.equal(await T.traceBlob(db, sha256('nothing at all')), null);
+  });
+
+  test('a file asked for twice at once is read once', async () => {
+    const model = binary(120_000, 31);
+    const { sha } = await F.putBlob(db, model);
+    // A new process: nothing read yet.
+    const fresh = await import('../../../server/files.ts?fresh=1');
+    const before = store.asked.length;
+    const [a, b] = await Promise.all([fresh.getBlob(db, sha), fresh.getBlob(db, sha)]);
+    assert.ok(Buffer.from(a).equals(model) && a === b);
+    assert.equal(store.asked.length - before, 1);
+    assert.equal(await fresh.getBlob(db, sha), a, 'and kept for the next asker');
+    assert.equal(store.asked.length - before, 1);
   });
 
   test('the lab can ask whether the store answers', async () => {
