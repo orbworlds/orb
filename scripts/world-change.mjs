@@ -47,7 +47,9 @@ console.log(`${full}: ${files.length} file${files.length === 1 ? '' : 's'} chang
 
 // The world's own test, as its repository runs it. It gets none of the app's credentials.
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ORB_APP|WORLD_|APP_TOKEN|GITHUB_TOKEN|ACTIONS_)/.test(k)));
-const npm = (...a) => execFileSync('npm', a, { cwd: dir, env, stdio: 'inherit' });
+const npm = (...a) => {
+  try { execFileSync('npm', a, { cwd: dir, env, stdio: 'inherit' }); } catch { console.error(`${full}: \`npm ${a[0]}\` failed with this change, so nothing was pushed.`); process.exit(1); }
+};
 npm('install', '--no-audit', '--no-fund');
 npm('test');
 // Whatever testing wrote (a lockfile brought up to date, screenshots) stays out of the change.
