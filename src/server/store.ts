@@ -9,7 +9,9 @@
 // BLOB_READ_WRITE_TOKEN, which Vercel sets) every file stays in the database.
 
 import { randomBytes } from 'node:crypto';
-import { del, put } from '@vercel/blob';
+
+/** Vercel's client for the store, loaded when a file is stored or forgotten: reading needs none of it, and it is a lot of code to load at every start of the app. */
+const client = () => import('@vercel/blob');
 
 /** Files this size and up go to the store when they aren't text (smaller ones load fastest straight from the app). */
 export const STORE_MIN = 1_000_000;
@@ -31,6 +33,7 @@ const why = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 export async function storePut(sha: string, bytes: Uint8Array, ext: string, type: string): Promise<string> {
   const path = `${sha.slice(0, 2)}/${sha}.${randomBytes(6).toString('hex')}${ext}`;
   try {
+    const { put } = await client();
     const blob = await put(path, Buffer.from(bytes), { access: 'public', addRandomSuffix: false, contentType: type, cacheControlMaxAge: YEAR, abortSignal: AbortSignal.timeout(60_000) });
     return blob.url;
   } catch (e) {
@@ -50,6 +53,7 @@ export async function storeGet(url: string): Promise<Uint8Array | null> {
 export async function storeDelete(urls: string[]): Promise<void> {
   for (let i = 0; i < urls.length; i += 100) {
     try {
+      const { del } = await client();
       await del(urls.slice(i, i + 100), { abortSignal: AbortSignal.timeout(60_000) });
     } catch (e) {
       throw new Error(`The file store didn't forget its files: ${why(e)}`);
@@ -65,6 +69,7 @@ export async function storeDelete(urls: string[]): Promise<void> {
 export async function storeStatus(): Promise<{ on: boolean; ok?: boolean; error?: string }> {
   if (!storeOn()) return { on: false };
   try {
+    const { put } = await client();
     await put('robots.txt', 'User-agent: *\nDisallow: /\n', { access: 'public', addRandomSuffix: false, allowOverwrite: true, contentType: 'text/plain', abortSignal: AbortSignal.timeout(30_000) });
     return { on: true, ok: true };
   } catch (e) {

@@ -36,6 +36,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# preview clips: what a deployment was sent without, and the list a build writes (scripts/clips.mjs)
+/clips.json
+/public/previews/index.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -8,6 +8,7 @@ import { execSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { leaveToBuild } from './clips.mjs';
 
 const PROJECT = process.env.VERCEL_PROJECT || 'orb';
 const API = 'https://api.vercel.com';
@@ -39,10 +40,24 @@ async function api(method, url, body, extra = {}) {
   }
 }
 
-const files = list.map((f) => {
+const tracked = list.map((f) => {
   const buf = fs.readFileSync(path.join(root, f));
   return { file: f, sha: crypto.createHash('sha1').update(buf).digest('hex'), size: buf.length };
 });
+
+// Preview clips the site already serves aren't sent again: the build takes them from the site by
+// the list sent in their place (./clips.mjs). With no list to be had from the site, all are sent.
+const SITE = (process.env.ORB_SITE || 'https://orbworlds.com').replace(/\/+$/, '');
+const live = await fetch(`${SITE}/previews/index.json`, { signal: AbortSignal.timeout(20_000) })
+  .then((r) => (r.ok ? r.json() : null))
+  .catch(() => null);
+const { send: files, kept } = leaveToBuild(tracked, live);
+if (Object.keys(kept).length) {
+  const data = Buffer.from(JSON.stringify(kept));
+  files.push({ file: 'clips.json', sha: crypto.createHash('sha1').update(data).digest('hex'), size: data.length, data });
+}
+const mb = (of) => Math.round(of.reduce((n, f) => n + f.size, 0) / 1e6);
+console.log(`${files.length} files, ${mb(files)} MB${Object.keys(kept).length ? ` (${Object.keys(kept).length} preview clips, ${mb(tracked) - mb(files)} MB, are on ${SITE} already: the build takes them from there)` : ''}.`);
 
 /** Upload these files (Vercel keeps them by sha; the free plan allows 5000 uploads a day). */
 async function upload(todo) {
@@ -50,7 +65,7 @@ async function upload(todo) {
   async function worker() {
     while (queue.length) {
       const f = queue.shift();
-      const buf = fs.readFileSync(path.join(root, f.file));
+      const buf = f.data ?? fs.readFileSync(path.join(root, f.file));
       const { status, json } = await api('POST', '/v2/files', buf, {
         'Content-Type': 'application/octet-stream',
         'x-vercel-digest': f.sha,
@@ -73,7 +88,7 @@ const create = () =>
     JSON.stringify({
       name: PROJECT,
       project: PROJECT,
-      files,
+      files: files.map(({ file, sha, size }) => ({ file, sha, size })),
       target: prod ? 'production' : undefined,
       projectSettings: { framework: 'nextjs' },
       meta: { gitCommitSha: sha, source: 'orb-deploy-script' },

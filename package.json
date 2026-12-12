@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/prod-check.mjs && next build",
+    "build": "node scripts/prod-check.mjs && node scripts/clips.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test:engine": "node --test --experimental-strip-types src/lib/engine/__tests__/*.test.mjs",

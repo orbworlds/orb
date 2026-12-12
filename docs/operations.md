@@ -530,6 +530,14 @@ Hollowmere under a blood moon, staged through the game's `?debug` hooks, with th
 after changing how Hollowmere, its vampires or its logo look; `node scripts/thumb-bedwars.mjs` does the same for
 Bed Wars (Red's champion over Blue's bed on Sunset Mesa), and `node scripts/thumb-craft.mjs` for Orbcraft (Haven's
 plaza, its keepers and portals, and the Wilds past the north gate).
+`npm run deploy` (`scripts/deploy.mjs`) sends the tracked files to Vercel, which builds them. The preview
+clips (`public/previews/`, about 290 MB of the tree's 315) aren't sent again once the site serves them:
+the deploy leaves out every clip the site lists with the same sha1 (`/previews/index.json`) and sends
+the list of them as `clips.json`; the build (`scripts/clips.mjs`, before `next build`) puts them back
+from its cache or else from the site, checks each against its sha1 and fails if one can't be had, so
+the site stays as it was. A deployment is then about 25 MB of source plus the clips that are new,
+which fits the 100 MB Vercel's free plan takes (a tree whose clips the site doesn't serve yet, as on a
+new project, needs a plan that takes them all at once).
 `node scripts/previews.mjs [id …]` records the looping video previews that the top worlds' cards play
 (`public/previews/`): 4 s loops at 1280×800 (the page drawn at twice its 640×400 size, so they stay sharp on
 high-density screens; the lead tile's Orbcraft at 2.5×). How each world is shot is set in the script; `QUICK=1` takes a few stills first, to check a shot.
