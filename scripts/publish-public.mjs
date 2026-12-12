@@ -6,8 +6,9 @@
 //
 //   ORB_APP_ID=… ORB_APP_KEY=… node scripts/publish-public.mjs [--dry] [--force]
 //
-// Left out: this workflow (.github/workflows/public.yml) and anything git ignores. The other
-// workflows go along and run only there (each checks github.repository). ORB_PUBLIC_REPO names the public repository (orbworlds/orb); it is never
+// Left out: this workflow (.github/workflows/public.yml), the one that changes a world as the app
+// (world.yml) and anything git ignores. The other workflows go along and run only there (each
+// checks github.repository). ORB_PUBLIC_REPO names the public repository (orbworlds/orb); it is never
 // the repository this runs from.
 //
 // A contributor's pull request there is brought into this repository by a commit whose message has a
@@ -21,7 +22,7 @@ import path from 'node:path';
 import { appLogin, api, gitAs } from './org-app.mjs';
 
 const REPO = process.env.ORB_PUBLIC_REPO || 'orbworlds/orb';
-const EXCLUDE = [/^\.github\/workflows\/public\.yml$/, /^\.cursor\//];
+const EXCLUDE = [/^\.github\/workflows\/(public|world)\.yml$/, /^\.cursor\//];
 const dry = process.argv.includes('--dry');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const here = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();

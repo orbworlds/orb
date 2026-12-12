@@ -171,6 +171,24 @@ which worlds' files take the most. Most of a world's room is its pictures, model
   table's place, with what changed meanwhile, under a short lock) and `"drop"` (the old one goes,
   and its space with it).
 
+## Hosting plans
+
+Orb runs on Vercel's Pro plan and Supabase's free plan. Why, as measured in December 2026 (a
+handful of visitors a day, one or two people building):
+
+- **Vercel: Pro.** Its base fee is the whole bill: what Orb uses stays inside the credit that comes
+  with it. The free plan (Hobby) stops a whole site that goes over one of its limits, and Orb is
+  close to two of them: 3 to 3.7 of its 4 hours of function CPU a month, and 8.6 of its 10 GB sent
+  through functions (*Fast Origin Transfer*). Nearly all of that is big files: a model over 10 MB
+  is sent by the app at every load of its world (the CDN keeps nothing bigger), so one person
+  building a world with 76 MB of models moved 2 GB in four hours. The file store (above) takes
+  that off the app, but Hobby caps the store too (10 GB sent a month, then it stops for 30 days).
+  Hobby is also for non-commercial sites only, and Orb takes payments. What no longer stands in
+  the way is a deployment's size (Scripts, below: 23 MB of source).
+- **Supabase: free**, which holds as long as the database stays under 500 MB and sends out under
+  5 GB a month: big files in the file store, a curated game's files on GitHub, and traces and
+  files nothing uses backed up and then let go (Database space, above).
+
 ## Plans and credits
 
 Building with Orb's AI costs credits; a credit is a cent of what the AI costs Orb at the model's
@@ -362,6 +380,21 @@ ORB_APP_ID=… ORB_APP_KEY=… node scripts/game-shots.mjs [--only <repo>]  # ne
 
 To change a world, open a pull request in its repository. To add one, make its repository (its first
 commit is the world), list it in `originals.json`, and ship.
+
+Without the app's key at hand (an agent whose session is signed in to GitHub as a person), a change
+goes through the private repository's **World change** workflow instead
+([`.github/workflows/world.yml`](../.github/workflows/world.yml),
+[`scripts/world-change.mjs`](../scripts/world-change.mjs)): it applies the change to the world's
+`main`, runs the world's own test on the result, and only then has the bot commit and push it.
+From a checkout of the world with the change made and tested:
+
+```bash
+gh api repos/orbworlds/orb-private/actions/workflows/world.yml/dispatches -f ref=main \
+  -f "inputs[repo]=orbcraft" -f "inputs[message]=What changed, and why" -f "inputs[patch]=$(git diff | base64 -w0)"
+```
+
+Never push to a world's repository, or open a pull request there, from such a session: the
+repository's Activity page would show the account.
 
 **Nobody's account appears in the public repositories.** Every repository started with a fresh
 history, and Orb works there as its own **GitHub App** (its bot), since a public repository's Activity
