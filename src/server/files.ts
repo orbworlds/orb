@@ -177,6 +177,12 @@ class Lru<V> {
     this.map.set(k, e);
     return e.v;
   }
+  delete(k: string): void {
+    const e = this.map.get(k);
+    if (!e) return;
+    this.map.delete(k);
+    this.total -= e.size;
+  }
   set(k: string, v: V, size = 1): void {
     if (size > this.maxSize / 4) return;
     const old = this.map.get(k);
@@ -310,31 +316,65 @@ export async function getBlob(db: Db, sha: string): Promise<Uint8Array | null> {
 }
 
 async function readBlob(db: Db, sha: string): Promise<Uint8Array | null> {
-  const rows = await db.query<{ data: Uint8Array; source: string | null }>(`select data, source from orb_blobs where sha = $1`, [sha]);
+  // The database's own copy comes as base64: Postgres would send it as hex, twice its size, and
+  // every byte the database sends counts against its plan (and takes time).
+  const rows = await db.query<{ b64: string | null; source: string | null }>(`select case when source is null then encode(data, 'base64') end as b64, source from orb_blobs where sha = $1`, [sha]);
   if (!rows[0]) return null;
   const { source } = rows[0];
-  const bytes = isStored(source) ? await storeGet(source) : source ? await sourceBytes(source, sha) : rows[0].data;
+  const bytes = isStored(source) ? await storeGet(source) : source ? await sourceBytes(source, sha) : Buffer.from(rows[0].b64 ?? '', 'base64');
   if (!bytes) throw new Error(isStored(source) ? `The file store has no ${sha.slice(0, 12)}` : `GitHub didn't send ${source}`);
   blobCache.set(sha, bytes, bytes.length);
   return bytes;
 }
 
+/** Whether a file served as `type` is text by its name: a page, a module, a style, data. */
+export const isTextType = (type: string): boolean => /^text\/|json|javascript|xml/.test(type);
+
 /**
- * For sending a file to a browser as `path`: the store's own address of it, when the store keeps
- * it and serves it as the kind `path` says. The browser then fetches it there itself, and keeps
- * it whichever version of the world asks next. Null: send its bytes (getBlob).
+ * Files this size and up that aren't text by their name (models, pictures, sounds, video) have an
+ * address of their own, which names their bytes and nothing else: /api/blob/<sha>.<ext>. A browser
+ * asking a world for one is sent on there (src/app/api/tree), so it keeps the file from one
+ * version of the world to the next and from one world to its remix, where the world's own
+ * addresses change with every version. Text keeps the world's address (a module's relative
+ * imports resolve there), and so do small files, which load fastest in one step.
  */
-export async function storedAddress(db: Db, sha: string, path: string): Promise<string | null> {
-  if (!storeOn()) return null;
-  const type = contentType(path);
-  // Text is never stored, nor a small file (one read lately tells): no need to look.
-  if (/^text\/|json|javascript|xml/.test(type)) return null;
-  const read = blobCache.get(sha);
-  if (read && read.length < STORE_MIN) return null;
-  const rows = await db.query<{ source: string | null }>(`select source from orb_blobs where sha = $1 and source like 'http%'`, [sha]);
-  const source = rows[0]?.source;
-  return isStored(source) && contentType(new URL(source).pathname) === type ? source : null;
+export const OWN_ADDRESS_MIN = 64_000;
+
+/** A file's own address, served as the kind of file `path` names. */
+export function ownAddress(sha: string, path: string): string {
+  const ext = /\.([a-z0-9]{1,12})$/i.exec(path)?.[1].toLowerCase();
+  return `/api/blob/${sha}${ext ? `.${ext}` : ''}`;
 }
+
+/** Sizes of files the store doesn't keep, by sha (a size never changes; moveToStore forgets the ones it moves). */
+const sizes = new Lru<number>(50_000);
+
+/**
+ * Where a file is, for sending it: its size, and its address in the file store when the store
+ * keeps it (./store.ts). Null: no such file. A small file the database has is read on the way
+ * (getBlob then has it), as it is about to be sent from here: one question to the database, not two.
+ */
+export async function blobPlace(db: Db, sha: string): Promise<{ size: number; stored: string | null } | null> {
+  const known = sizes.get(sha);
+  if (known !== undefined) return { size: known, stored: null };
+  const rows = await db.query<{ size: number | string; source: string | null; b64: string | null }>(
+    `select size, source, case when source is null and size < $2 then encode(data, 'base64') end as b64 from orb_blobs where sha = $1`,
+    [sha, OWN_ADDRESS_MIN],
+  );
+  if (!rows[0]) return null;
+  const size = Number(rows[0].size);
+  if (isStored(rows[0].source)) return { size, stored: rows[0].source };
+  if (rows[0].b64 !== null) blobCache.set(sha, Buffer.from(rows[0].b64, 'base64'), size);
+  sizes.set(sha, size);
+  return { size, stored: null };
+}
+
+/**
+ * The store's address of a file for a browser that asked for it as `type`, when the store serves
+ * it as that kind (so a file never arrives as something its name doesn't say). Null: the app
+ * sends it.
+ */
+export const storedAs = (stored: string | null, type: string): string | null => (stored && contentType(new URL(stored).pathname) === type ? stored : null);
 
 /**
  * Move files the database keeps to the file store: the next ones after `after` (by sha) that belong
@@ -367,6 +407,7 @@ export async function moveToStore(db: Db, after: string, maxBytes: number): Prom
       await forgetStored([{ source }]);
       continue;
     }
+    sizes.delete(r.sha);
     out.files++;
     out.bytes += Number(r.size);
   }

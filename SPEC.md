@@ -370,13 +370,22 @@ Browser (Next.js client)                              Vercel Functions (Node)   
   Other files of 1 MB and up that aren't text (models, pictures, sounds, video) are kept in Orb's
   file store, a public Vercel Blob store connected to the project (`src/server/store.ts`):
   `orb_blobs.source` is then the stored copy's address, which can't be guessed (the file's hash
-  and a random key) and which Vercel's CDN serves as the kind of file the bytes are. Asked for
-  such a file under a name of that kind, `/api/tree/<sha>/<path>` sends the browser on to that
-  address (307, kept five minutes): the CDN serves it whatever its size (the app's own responses
-  are kept only up to 10 MB), and the browser keeps it from one version of the world to the next.
-  Under a name of another kind the app sends the bytes itself. So the database holds text and
-  files under 1 MB. Without a store, or when it doesn't take a file, the database keeps the file
-  as before.
+  and a random key) and which Vercel's CDN serves as the kind of file the bytes are. So the
+  database holds text and files under 1 MB. Without a store, or when it doesn't take a file, the
+  database keeps the file as before.
+  A world's addresses change with every version (a new tree), so a browser would fetch every
+  file again at each change. A file that isn't text by its name (a model, a picture, a sound, a
+  video) and is 64 KB or more therefore has an address of its own, `/api/blob/<hash>.<ext>`: it
+  names the bytes and the kind of file to serve them as, never changes, and is kept for good by
+  browsers and the CDN. Asked for such a file, `/api/tree/<sha>/<path>` sends the browser on: to
+  the file store's address when the store keeps the file as that kind (307, kept five minutes;
+  the CDN there serves it whatever its size, where the app's own responses are kept only up to
+  10 MB), else to the file's own address (308, for good), where the app sends the bytes itself.
+  So a model or a picture is downloaded once, whichever version or remix of a world asks next.
+  Text (pages, modules, styles, data) and small files are sent from the world's address: a
+  module's relative imports resolve there, and a small file loads fastest in one step.
+  `/api/blob` serves no text kinds (a page or a script has no address outside its world) and
+  sandboxes what it serves like a world's other files.
   Files and trees nothing points at (a build's steps, an upload that never went in a world) can be
   forgotten from the lab two days after they were last stored.
 - AI: there is one kind of build. Every build is an agent job on the server (`/api/agent/jobs`,

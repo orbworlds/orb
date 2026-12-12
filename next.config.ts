@@ -67,8 +67,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // World files (/api/tree/…) set their own sandboxing headers.
-        source: "/:path((?!api/tree/).*)",
+        // World files (/api/tree/…, /api/blob/…) set their own sandboxing headers.
+        source: "/:path((?!api/tree/|api/blob/).*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

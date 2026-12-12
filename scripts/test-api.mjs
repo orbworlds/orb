@@ -60,6 +60,7 @@ const BUILDER = device('builder');
 const PHOTOGRAPHER = device('photographer');
 const PHOTO_VISITOR = device('photovisitor');
 const FILMMAKER = device('filmmaker');
+const MODELLER = device('modeller');
 const SHIPPER = device('shipper');
 const PAINTER = device('painter');
 const BUILDER2 = device('builder2');
@@ -1462,6 +1463,31 @@ async function run() {
     const mv = (await get(FILMMAKER, mw.id)).json.world;
     const knight = await request('GET', `/api/tree/${mv.tree}/models/hero-knight.glb`);
     check('a build with a 3D model: the world that uses it keeps it as models/<name>', withModel.status === 200 && knight.status === 200 && /gltf-binary/.test(knight.headers.get('content-type') || ''), { status: withModel.status, model: knight.status, type: knight.headers.get('content-type') });
+    // A file that isn't text and isn't small has an address of its own, which names its bytes: the same in every version of the world.
+    const CASTLE = Buffer.alloc(100_000);
+    CASTLE.write('glTF', 0, 'latin1');
+    CASTLE.writeUInt32LE(2, 4);
+    CASTLE.writeUInt32LE(CASTLE.length, 8);
+    CASTLE.write(`orb test castle ${TOKEN}`, 20);
+    const castleSha = createHash('sha256').update(CASTLE).digest('hex');
+    const castlePart = await request('POST', '/api/uploads/model', { dev: MODELLER, raw: CASTLE, type: 'application/octet-stream' });
+    const castle = await request('POST', '/api/uploads/model', { dev: MODELLER, body: { parts: [castlePart.json?.sha], name: 'castle.glb' } });
+    const cw = (await create(MODELLER, { name: `Castle ${TOKEN}` })).json.world;
+    const withCastle = await request('POST', '/api/agent/jobs', { dev: MODELLER, body: { worldId: cw.id, messages: [{ role: 'user', content: 'my castle on the hill mockphoto' }], models: [{ sha: castleSha, name: 'castle.glb', type: 'glb' }], mode: 'build', code: '' } });
+    const cv = (await get(MODELLER, cw.id)).json.world;
+    const viaWorld = await request('GET', `/api/tree/${cv.tree}/models/castle.glb`);
+    const own = `/api/blob/${castleSha}.glb`;
+    check('a bigger file that isn’t text: the world sends the browser on to the file’s own address, for good', castle.status === 200 && withCastle.status === 200 && viaWorld.status === 308 && viaWorld.headers.get('location') === own && /immutable/.test(viaWorld.headers.get('cache-control') || '') && viaWorld.headers.get('access-control-allow-origin') === '*', { upload: castle.status, build: withCastle.status, file: viaWorld.status, to: viaWorld.headers.get('location') });
+    const atOwn = await request('GET', own);
+    check('…where it is served byte for byte as what its name says, kept for good, to any page, sandboxed', atOwn.status === 200 && atOwn.bytes.equals(CASTLE) && atOwn.headers.get('content-type') === 'model/gltf-binary' && /immutable/.test(atOwn.headers.get('cache-control') || '') && /immutable/.test(atOwn.headers.get('cdn-cache-control') || '') && atOwn.headers.get('access-control-allow-origin') === '*' && /sandbox/.test(atOwn.headers.get('content-security-policy') || '') && !atOwn.headers.get('x-frame-options') && atOwn.headers.get('etag') === `"${castleSha}"`, { status: atOwn.status, type: atOwn.headers.get('content-type'), framing: atOwn.headers.get('x-frame-options') });
+    const someOfIt = await request('GET', own, { headers: { range: 'bytes=0-3' } });
+    check('…in parts too', someOfIt.status === 206 && someOfIt.text === 'glTF' && someOfIt.headers.get('content-range') === `bytes 0-3/${CASTLE.length}`, { status: someOfIt.status, range: someOfIt.headers.get('content-range') });
+    check('…never as a page or a script, and only files there are', (await request('GET', `/api/blob/${castleSha}.html`)).status === 404 && (await request('GET', `/api/blob/${castleSha}.js`)).status === 404 && (await request('GET', `/api/blob/${castleSha}.svg`)).status === 404 && (await request('GET', `/api/blob/${'0'.repeat(64)}.glb`)).status === 404 && (await request('GET', '/api/blob/castle.glb')).status === 404);
+    const changed = await request('POST', '/api/agent/jobs', { dev: MODELLER, body: { worldId: cw.id, messages: [{ role: 'user', content: 'mockadd:moat' }], mode: 'build', code: '' } });
+    const cv2 = (await get(MODELLER, cw.id)).json.world;
+    const viaNext = await request('GET', `/api/tree/${cv2.tree}/models/castle.glb`);
+    check('…and the world’s next version sends it to the same address: the browser has the file already', changed.status === 200 && cv2.tree !== cv.tree && viaNext.status === 308 && viaNext.headers.get('location') === own, { build: changed.status, sameTree: cv2.tree === cv.tree, file: viaNext.status });
+    await request('DELETE', `/api/worlds/${cw.id}`, { dev: MODELLER });
     await request('DELETE', `/api/worlds/${mw.id}`, { dev: FILMMAKER });
     await request('DELETE', `/api/worlds/${fw.id}`, { dev: FILMMAKER });
     await request('DELETE', `/api/worlds/${pw.id}`, { dev: PHOTOGRAPHER });
@@ -1988,7 +2014,9 @@ async function run() {
     await request('POST', '/api/agent/jobs', { dev: SHIPPER, body: { worldId: w2.id, messages: [{ role: 'user', content: 'my boat mockphoto' }], models: [{ sha: boatSha, name: 'boat.glb', type: 'glb' }], mode: 'build', code: '' } });
     const boatAt = `/api/tree/${(await get(SHIPPER, w2.id)).json.world.tree}/models/boat.glb`;
     const fromApp = await request('GET', boatAt);
-    check('…and the app sends it itself', fromApp.status === 200 && fromApp.bytes.equals(BOAT) && fromApp.headers.get('content-type') === 'model/gltf-binary', fromApp.status);
+    const boatOwn = `/api/blob/${boatSha}.glb`;
+    const sentByApp = await request('GET', boatOwn);
+    check('…and the app sends it itself, from the file’s own address', fromApp.status === 308 && fromApp.headers.get('location') === boatOwn && sentByApp.status === 200 && sentByApp.bytes.equals(BOAT) && sentByApp.headers.get('content-type') === 'model/gltf-binary', { world: fromApp.status, own: sentByApp.status });
     const before = (await lab({ do: 'store' })).json?.big_in_database;
     let moved = { files: 0, bytes: 0 };
     for (let next = '', i = 0; next !== null && i < 50; i++) {
@@ -1999,7 +2027,8 @@ async function run() {
     }
     check('the lab moves what the database kept to the store', before?.files >= 1 && moved.files >= 1 && copies(boatSha).length === 1 && FAKE.store.objects.get(copies(boatSha)[0]).data.equals(BOAT), { before, moved, copies: copies(boatSha).length });
     const moved2 = await request('GET', boatAt);
-    check('…and from then on the browser is sent there for it', moved2.status === 307 && (moved2.headers.get('location') ?? '').endsWith(`/blob-files/${copies(boatSha)[0]}`), moved2.status);
+    const moved3 = await request('GET', boatOwn);
+    check('…and from then on the browser is sent there for it', moved2.status === 307 && (moved2.headers.get('location') ?? '').endsWith(`/blob-files/${copies(boatSha)[0]}`) && moved3.status === 307 && moved3.headers.get('location') === moved2.headers.get('location'), { world: moved2.status, own: moved3.status });
     const disk = await lab({ do: 'disk' });
     check('…and its disk report counts what the store holds', disk.status === 200 && disk.json?.files?.[0]?.in_store >= SHIP.length + BOAT.length, JSON.stringify(disk.json?.files).slice(0, 200));
     await request('DELETE', `/api/worlds/${w.id}`, { dev: SHIPPER });
