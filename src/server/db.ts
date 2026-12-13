@@ -32,24 +32,13 @@ function cleanUrl(raw: string): string {
   }
 }
 
-/** Seconds an unused connection stays open. */
+/** Seconds an unused connection stays open while requests are still being answered. */
 const IDLE_SECONDS = 5;
-
 /**
- * Keep this instance up until the connections a query used have been closed for being idle.
- * Vercel freezes an instance between requests, a frozen instance can't close them (its timers
- * don't run), and every open one counts against the pooler's 200 clients. Only at run time on
- * Vercel (a prerender during the build has nothing to free).
+ * How long the connections outlive the last request that used them: a request right behind it (a
+ * page asks for several things in a row) finds them open, and is spared the 75 ms of connecting.
  */
-function lingerUntilIdle(): void {
-  if (!process.env.VERCEL_REGION) return;
-  const until = Date.now() + IDLE_SECONDS * 1000 + 500;
-  try {
-    after(() => new Promise((r) => setTimeout(r, Math.max(0, until - Date.now()))));
-  } catch {
-    // Outside a request: nothing to keep up.
-  }
-}
+const KEEP_MS = 500;
 
 async function connect(): Promise<Db> {
   const url = process.env.POSTGRES_URL || process.env.DATABASE_URL;
@@ -67,24 +56,50 @@ async function connect(): Promise<Db> {
       ssl: /localhost|127\.0\.0\.1/.test(url) ? (false as const) : ('require' as const),
       onnotice: () => {},
     };
-    const sql = postgres(cleanUrl(url), options);
+    let sql: ReturnType<typeof postgres> | null = null;
+    /** Questions from requests that are still being answered. */
+    let asked = 0;
+    /** Counts the moments at which every such request had been answered. */
+    let quiet = 0;
+    /**
+     * Close the connections once every request that used them has been answered, and keep this
+     * instance up until then. Vercel freezes an instance between requests, a frozen instance can't
+     * close them (its timers don't run), and every open one counts against the pooler's 200
+     * clients. Up no longer than that: Vercel's meter counts about 15 ms of processor time and
+     * 2 GB of memory for each second an instance is up, whether it works or waits. Only at run
+     * time on Vercel (a prerender during the build has nothing to free).
+     */
+    const closeWhenAnswered = (): void => {
+      if (!process.env.VERCEL_REGION) return;
+      try {
+        after(async () => {
+          if (--asked > 0) return;
+          const turn = ++quiet;
+          await new Promise((r) => setTimeout(r, KEEP_MS));
+          if (asked > 0 || turn !== quiet || !sql) return;
+          const old = sql;
+          sql = null; // the next question opens its own
+          await old.end({ timeout: 1 }).catch(() => {});
+        });
+        asked++;
+      } catch {
+        // Outside a request: nothing to keep up.
+      }
+    };
     return {
       async query<T>(text: string, params: unknown[] = []) {
         // One message per query, which the transaction pooler can't split (see ./literals).
         const message = params.length ? inlineParams(text, storableParams(text, params)) : text;
-        try {
-          for (let attempt = 0; ; attempt++) {
-            try {
-              return (await sql.unsafe(message)) as unknown as T[];
-            } catch (e) {
-              // Turned away while connecting because the pooler has all the clients it takes: the
-              // query never ran, so it is safe to send again once some have gone.
-              if (attempt >= 3 || !/\bEMAXCONN\b/.test(String((e as Error)?.message))) throw e;
-              await new Promise((r) => setTimeout(r, 250 * 2 ** attempt));
-            }
+        closeWhenAnswered();
+        for (let attempt = 0; ; attempt++) {
+          try {
+            return (await (sql ??= postgres(cleanUrl(url), options)).unsafe(message)) as unknown as T[];
+          } catch (e) {
+            // Turned away while connecting because the pooler has all the clients it takes: the
+            // query never ran, so it is safe to send again once some have gone.
+            if (attempt >= 3 || !/\bEMAXCONN\b/.test(String((e as Error)?.message))) throw e;
+            await new Promise((r) => setTimeout(r, 250 * 2 ** attempt));
           }
-        } finally {
-          lingerUntilIdle();
         }
       },
     };

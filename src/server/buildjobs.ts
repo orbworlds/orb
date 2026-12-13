@@ -16,11 +16,6 @@ export const control = (frame: Record<string, unknown>) => `${CONTROL}${JSON.str
 export const newJobId = () => randomBytes(16).toString('base64url');
 export const isJobId = (s: unknown): s is string => typeof s === 'string' && /^[\w-]{20,40}$/.test(s);
 
-/** Output chunks after `afterSeq`, in order. */
-export async function jobChunks(db: Db, id: string, afterSeq: number): Promise<Array<{ seq: number; text: string }>> {
-  return db.query<{ seq: number; text: string }>(`select seq, text from orb_build_chunks where job_id = $1 and seq > $2 order by seq`, [id, afterSeq]);
-}
-
 /**
  * Whether the viewer started this agent job: its device, its account, or an account that device
  * belongs to (the same rule as owning a world). False when there's no such job.

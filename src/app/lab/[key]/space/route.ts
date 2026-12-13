@@ -217,6 +217,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ key: string }>
         coalesce(sum(size) filter (where source is not null and source not like 'http%'), 0)::float8 as on_github,
         pg_total_relation_size('orb_blobs')::float8 as table_bytes, coalesce(pg_total_relation_size(to_regclass('orb_blobs_next')), 0)::float8 as copy_bytes,
         to_regclass('orb_blobs_old') is not null as old_table from orb_blobs`),
+      // What the database's size is made of: its biggest tables (with their indexes), Supabase's own included.
+      ask('tables', `select n.nspname || '.' || c.relname as name, pg_total_relation_size(c.oid)::float8 as bytes, c.reltuples::float8 as rows
+        from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where c.relkind in ('r', 'm', 'p') and n.nspname not in ('pg_catalog', 'information_schema') order by 2 desc limit 20`),
     ])));
   }
   if (body?.do === 'purchases') {

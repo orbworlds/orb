@@ -57,6 +57,13 @@ npm run test:kit        # the Orb kit
 `test:runtime`, `test:passkeys`, `test:move`, `test:cursor`, `test:billing` and `test:saves` cover
 the rest. Each starts its own server.
 
+`test:api` also runs on a real Postgres, with the driver and the closing of connections that
+production uses. Give it an empty database of its own, whose role is a member of `pg_monitor`:
+
+```bash
+ORB_TEST_POSTGRES_URL=postgres://user:password@localhost:5432/orbtest npm run test:api
+```
+
 ## Contributing
 
 Pull requests are welcome. CI runs the type check, lint, the unit and API tests and the app in a

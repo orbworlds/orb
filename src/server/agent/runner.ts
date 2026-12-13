@@ -55,6 +55,8 @@ const LIGHT_NAP_MS = 20_000;
 /** Save a version of the world at least this often while a long job works. */
 const CHECKPOINT_MS = 10 * 60_000;
 const FLUSH_MS = 350;
+/** With nothing new to write, a job looks for Stop this often. */
+const STOP_CHECK_MS = 2000;
 /** Output per step, thinking included: the default, and Anthropic or OpenAI keys. */
 const MAX_OUTPUT_TOKENS = 16_000;
 const BYO_MAX_OUTPUT_TOKENS = 64_000;
@@ -243,6 +245,23 @@ export async function jobInfo(db: Db, id: string): Promise<JobInfo | null> {
   return rows[0] ?? null;
 }
 
+/**
+ * A job with its output after chunk `afterSeq`, in order, as of one moment: a job that reads as
+ * finished comes with all of its output (a watching page asks this a few times a second, so it is
+ * one question).
+ */
+export async function jobStep(db: Db, id: string, afterSeq: number): Promise<(JobInfo & { chunks: Array<{ seq: number; text: string }> }) | null> {
+  const rows = await db.query<JobInfo & { chunks: Array<{ seq: number; text: string }> | string }>(
+    `select j.status, j.origin, (j.status = 'running' and (j.lease_until is null or j.lease_until < now())) as idle,
+            coalesce((select jsonb_agg(jsonb_build_object('seq', c.seq, 'text', c.text) order by c.seq) from orb_build_chunks c where c.job_id = j.id and c.seq > $2), '[]'::jsonb) as chunks
+     from orb_agent_jobs j where j.id = $1`,
+    [id, afterSeq],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return { ...row, chunks: typeof row.chunks === 'string' ? (JSON.parse(row.chunks) as Array<{ seq: number; text: string }>) : row.chunks };
+}
+
 /** Ask the next tick to run (a fresh invocation of /api/agent/tick). */
 export async function kick(origin: string | null, id: string, db?: Db): Promise<boolean> {
   if (!origin) return false;
@@ -295,6 +314,7 @@ export class Output {
   private timer: ReturnType<typeof setInterval>;
   cancelled = false;
   private inSay = false;
+  private checkedAt = 0;
 
   constructor(
     private readonly db: Db,
@@ -330,17 +350,24 @@ export class Output {
     this.buf += control(frame);
   }
 
+  /**
+   * Write what has been said since the last time, and look for Stop: one statement for both, so
+   * the text is written once or not at all. With nothing to write, Stop is only looked for now
+   * and then (a job writes nothing for minutes while it thinks or works on files).
+   */
   flush(): Promise<void> {
     this.chain = this.chain.then(async () => {
       const text = this.buf;
+      if (!text && Date.now() - this.checkedAt < STOP_CHECK_MS) return;
       this.buf = '';
       for (let attempt = 0; ; attempt++) {
         try {
-          if (text) {
-            await this.db.query(`insert into orb_build_chunks (job_id, seq, text) values ($1, $2, $3) on conflict do nothing`, [this.id, this.seq, text]);
-            this.seq++;
-          }
-          const rows = await this.db.query<{ cancelled: boolean }>(`update orb_build_jobs set updated_at = now() where id = $1 returning cancelled`, [this.id]);
+          const rows = await this.db.query<{ cancelled: boolean }>(
+            `${text ? 'with said as (insert into orb_build_chunks (job_id, seq, text) values ($1, $2, $3) on conflict do nothing) ' : ''}update orb_build_jobs set updated_at = now() where id = $1 returning cancelled`,
+            text ? [this.id, this.seq, text] : [this.id],
+          );
+          if (text) this.seq++;
+          this.checkedAt = Date.now();
           if (rows[0]?.cancelled && !this.cancelled) {
             this.cancelled = true;
             this.onCancel();

@@ -3,6 +3,9 @@
 //
 //   node scripts/test-api.mjs              # starts `next dev -p 3103` itself (PGlite in .data/pglite-server)
 //   ORB_TEST_BASE=http://localhost:3103 node scripts/test-api.mjs   # or reuse a running server
+//   ORB_TEST_POSTGRES_URL=postgres://… node scripts/test-api.mjs   # on a Postgres of the test's own (an empty
+//                                                             # one to start with): the driver and the closing of
+//                                                             # connections that production uses
 //
 // When the script starts the server it sets ORB_MOCK_AI=1, ORB_PGLITE_DIR=.data/pglite-server,
 // ORB_ADMIN_TOKEN and ORB_SECRET, and seeds a test account directly into PGlite first so the
@@ -24,6 +27,7 @@ import { check, finish, root, section, skip, startNext, stopNext } from './harne
 const BASE = (process.env.ORB_TEST_BASE || 'http://localhost:3103').replace(/\/$/, '');
 const PORT = new URL(BASE).port || '3103';
 const PGLITE_DIR = process.env.ORB_PGLITE_DIR || '.data/pglite-server';
+const TEST_POSTGRES = process.env.ORB_TEST_POSTGRES_URL || '';
 const OUT_DIR = path.join(root, '.data', 'test-api');
 
 // ------------------------------------------------------------------------------------------
@@ -61,6 +65,7 @@ const PHOTOGRAPHER = device('photographer');
 const PHOTO_VISITOR = device('photovisitor');
 const FILMMAKER = device('filmmaker');
 const MODELLER = device('modeller');
+const STOPPER = device('stopper');
 const SHIPPER = device('shipper');
 const PAINTER = device('painter');
 const BUILDER2 = device('builder2');
@@ -217,24 +222,38 @@ function jpegSize(buf) {
 // ------------------------------------------------------------------------------------------
 // Dev server
 
-/** Seed a test account into PGlite (only while no server holds the data dir open). */
+/**
+ * Seed a test account into the database: PGlite (only while no server holds the data dir open), or
+ * the Postgres that ORB_TEST_POSTGRES_URL names.
+ */
 async function seedAccount() {
   const id = `testuser${RUN}`;
+  // Same definition as src/server/ddl.mjs (create-if-not-exists, so the server's DDL is a no-op).
+  const users = `create table if not exists orb_users (
+    id text primary key,
+    name text not null,
+    created_at timestamptz not null default now()
+  );`;
+  // Each run sends ~600 analytics events and makes accounts, worlds and builds from this IP: a day of
+  // runs would otherwise fill the site's 20,000 events, and runs close together this IP's limits.
+  const forget = `delete from orb_rate where key = 'events:all' or key like '%:ip:%' or key like '%:ipday:%'`;
+  if (TEST_POSTGRES) {
+    const { default: postgres } = await import('postgres');
+    const sql = postgres(TEST_POSTGRES, { max: 1, onnotice: () => {} });
+    await sql.unsafe(users);
+    await sql`insert into orb_users (id, name) values (${id}, ${`Tester ${RUN}`}) on conflict (id) do nothing`;
+    await sql.unsafe(forget).catch(() => {});
+    await sql.end();
+    return id;
+  }
   const { PGlite } = await import('@electric-sql/pglite');
   const dir = path.resolve(root, PGLITE_DIR);
   fs.mkdirSync(dir, { recursive: true });
   const pg = new PGlite(dir);
   await pg.waitReady;
-  // Same definition as src/server/ddl.mjs (create-if-not-exists, so the server's DDL is a no-op).
-  await pg.exec(`create table if not exists orb_users (
-    id text primary key,
-    name text not null,
-    created_at timestamptz not null default now()
-  );`);
+  await pg.exec(users);
   await pg.query(`insert into orb_users (id, name) values ($1, $2) on conflict (id) do nothing`, [id, `Tester ${RUN}`]);
-  // Each run sends ~600 analytics events and makes accounts, worlds and builds from this IP: a day of
-  // runs would otherwise fill the site's 20,000 events, and runs close together this IP's limits.
-  await pg.query(`delete from orb_rate where key = 'events:all' or key like '%:ip:%' or key like '%:ipday:%'`).catch(() => {});
+  await pg.query(forget).catch(() => {});
   await pg.close();
   return id;
 }
@@ -254,12 +273,14 @@ async function ensureServer() {
   SHOP_DAILY = 100;
   FAKE = await startFake();
   const url = `http://localhost:${FAKE.port}`;
-  console.log(`Starting next dev on :${PORT} (PGlite: ${PGLITE_DIR}) …`);
+  console.log(`Starting next dev on :${PORT} (${TEST_POSTGRES ? 'Postgres' : `PGlite: ${PGLITE_DIR}`}) …`);
   return startNext({
     port: PORT,
     env: {
       ORB_MOCK_AI: '1',
       ORB_PGLITE_DIR: PGLITE_DIR,
+      // On Postgres, connections are closed the way they are on Vercel (src/server/db.ts).
+      ...(TEST_POSTGRES ? { POSTGRES_URL: TEST_POSTGRES, VERCEL_REGION: 'test' } : {}),
       ORB_ADMIN_TOKEN: ADMIN_TOKEN,
       ORB_SECRET: SECRET,
       ORB_FREE_DAILY_PER_DEVICE: String(FREE_PER_DEVICE),
@@ -1524,9 +1545,20 @@ async function run() {
     check('a remix shares the files', fork && fork.tree === edited.tree, fork && fork.tree);
     if (fork) await request('DELETE', `/api/worlds/${fork.id}`, { dev: OTHER });
 
-    // Stop.
+    // A slow build, and Stop.
+    const slowAt = Date.now();
     const slow = await request('POST', '/api/agent/jobs', { dev: OWNER, body: { worldId: w.id, messages: [{ role: 'user', content: 'mockslow mocklong' }], mode: 'build', code: '' } }).catch(() => null);
+    const slowTook = Date.now() - slowAt;
     check('a slow build runs too', slow && slow.status === 200);
+    const sw = (await create(STOPPER, { name: `Stop ${TOKEN}` })).json.world;
+    const going = await fetch(`${BASE}/api/agent/jobs`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-orb-device': STOPPER }, body: JSON.stringify({ worldId: sw.id, messages: [{ role: 'user', content: 'mockslow mocklong' }], mode: 'build', code: '' }) });
+    const ended = going.text().then(() => Date.now(), () => 0);
+    await new Promise((r) => setTimeout(r, 1500));
+    const stopAt = Date.now();
+    const stop = await request('POST', `/api/agent/jobs/${going.headers.get('x-orb-job')}/cancel`, { dev: STOPPER });
+    const stopTook = (await ended) - stopAt;
+    check('Stop ends a build within moments, long before it would have ended', stop.status === 200 && stopTook > 0 && stopTook < 6000 && 1500 + stopTook < slowTook - 2000, { stop: stop.status, stopTook, slowTook });
+    await request('DELETE', `/api/worlds/${sw.id}`, { dev: STOPPER });
     await request('DELETE', `/api/worlds/${w.id}`, { dev: OWNER });
   });
 

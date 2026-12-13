@@ -5,10 +5,10 @@
 // follows, the job is marked as watched: its agent can look at the world (./look.ts).
 
 import { after } from 'next/server';
-import { control, jobChunks } from '../buildjobs';
+import { control } from '../buildjobs';
 import type { Db } from '../db';
 import { markWatched } from './look';
-import { jobInfo, kick } from './runner';
+import { jobStep, kick } from './runner';
 
 const FOLLOW_MS = 250_000;
 const POLL_MS = 450;
@@ -46,7 +46,8 @@ export function followJob(req: Request, db: Db, id: string, from: number, opts: 
       try {
         for (;;) {
           if (req.signal.aborted || !open) break;
-          const info = await jobInfo(db, id);
+          // The state and the output of one moment: once it says finished, the output is complete.
+          const info = await jobStep(db, id, seq);
           if (!info) {
             out('\n<orb:error>That build is gone.</orb:error>\n');
             break;
@@ -55,9 +56,8 @@ export function followJob(req: Request, db: Db, id: string, from: number, opts: 
             lastWatched = Date.now();
             await markWatched(db, id).catch(() => undefined);
           }
-          // Read the state first: once it says finished, the chunks read next are complete.
           const finished = info.status !== 'running';
-          for (const c of await jobChunks(db, id, seq)) {
+          for (const c of info.chunks) {
             seq = c.seq;
             const end = pos + c.text.length;
             if (end > sent) {
