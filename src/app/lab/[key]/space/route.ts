@@ -109,7 +109,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string }> 
   return Response.json({ files, traces, jobs, byWorld: { ...split, worlds, types, biggest } }, { headers: { 'cache-control': 'no-store' } });
 }
 
-const VACUUM = ['orb_blobs', 'orb_trees', 'orb_traces', 'orb_trace_events', 'orb_trace_blobs'];
+/** The tables a full vacuum may take: Orb's big ones, and the database scheduler's log of runs (/api/admin/agent-cron keeps a day of it). */
+const VACUUM = ['orb_blobs', 'orb_trees', 'orb_traces', 'orb_trace_events', 'orb_trace_blobs', 'cron.job_run_details'];
 
 export async function POST(req: Request, ctx: { params: Promise<{ key: string }> }): Promise<Response> {
   const { key } = await ctx.params;
