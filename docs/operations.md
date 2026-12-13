@@ -117,15 +117,20 @@ can restrict the project and answer 402). Pulse's **Database** card shows the si
 tables, and `/lab/<key>/space` where it goes: world files still used and not, traces by age, and
 which worlds' files take the most. Most of a world's room is its pictures, models and sounds.
 
-- **Big files live in the file store, not the database.** Files of 1 MB and up that aren't text
-  (models, pictures, sounds, video) are kept in a public Vercel Blob store connected to the
-  project ([`src/server/store.ts`](../src/server/store.ts)), each copy at an address that can't
-  be guessed. A browser that asks the app for such a file is sent on to that address: Vercel's
-  CDN serves it however big it is (the app's own responses are kept by the CDN only up to 10 MB,
-  so a bigger model used to be read from the database at every load of its world), and the
-  browser keeps it from one version of a world to the next. Text and files under 1 MB stay in
-  the database, and so does a file the store doesn't take (it is logged).
-  To set it up once: Vercel → the project → Storage → Create → Blob, access **Public**, connected
+- **Big files have an address of their own, and belong in a file store.** A file of 1 MB and up
+  that isn't text (models, pictures, sounds, video) is served at `/api/blob/<hash>.<ext>`
+  ([`src/app/api/blob`](../src/app/api/blob)), which never changes: a browser
+  downloads it once, whichever version or remix of a world asks next. A world's own addresses
+  change with every version, so before, each version a builder saved reloaded all of the world in
+  the preview: one person building a 120 MB world moved 4.6 GB through the app in a day.
+  The bytes of these files are still read from the database (63 files, 296 MB of its 540 MB in
+  December 2026), because **no file store is connected**. With one, they leave the database and
+  the app: a browser asking for such a file is sent on to its address in the store, which serves
+  it however big it is (the CDN keeps the app's own responses only up to 10 MB, and only until
+  the next deployment). [`src/server/store.ts`](../src/server/store.ts) is written for a public
+  Vercel Blob store, each copy at an address that can't be guessed; text and files under 1 MB
+  stay in the database, and so does a file the store doesn't take (it is logged).
+  To set that one up: Vercel → the project → Storage → Create → Blob, access **Public**, connected
   to the project for all environments (or `vercel blob create-store orb-files --access public`),
   then deploy. `POST /lab/<key>/space {"do":"store"}` says whether the store takes a file (it
   sends the store's `robots.txt`, which keeps search engines out) and how much the database still
@@ -133,7 +138,7 @@ which worlds' files take the most. Most of a world's room is its pictures, model
   `{"do":"store","move":true,"after":"<next>"}` moves the next 60 MB or so of what worlds use,
   with the same disk check and pace as a move to GitHub (below), and its answer's `next` is where
   the following call goes on (`null`: done).
-  The store's own limits: on Vercel's Hobby plan 1 GB kept, 10 GB sent and 2,000 uploads a month,
+  That store's own limits: on Vercel's Hobby plan 1 GB kept, 10 GB sent and 2,000 uploads a month,
   and over any of them Blob stops for 30 days (big files of people's worlds then don't load); on
   Pro it is billed by use, cents at this size. What Supabase sends out (queries, files the
   database keeps, multiplayer) counts against its own 5 GB a month: over it, Supabase restricts
@@ -159,8 +164,13 @@ which worlds' files take the most. Most of a world's room is its pictures, model
   each, and `{"do":"prune-listed","trees":[…],"blobs":[…]}` forgets exactly those (with the same
   disk check as moving). `{"do":"prune"}` forgets all of them, and traces older than `days`, without
   asking whether a backup has them.
+- **The database's scheduler keeps a day of its own log.** pg_cron writes a row for every run of
+  every job and never deletes one: the every-minute backstop for builds had left 65,000 rows and
+  35 MB. `POST /api/admin/agent-cron` (admin token) schedules a daily job that keeps one day of
+  them, next to the backstop and the call that keeps Orb ready (Hosting plans, below).
 - **Giving space back.** Postgres reuses freed space but doesn't shrink by itself: `{"do":"vacuum",
-  "table":"orb_blobs"}` (or `orb_trace_blobs`, `orb_trace_events`, `orb_trees`, `orb_traces`) runs
+  "table":"orb_blobs"}` (or `orb_trace_blobs`, `orb_trace_events`, `orb_trees`, `orb_traces`,
+  `cron.job_run_details`) runs
   `VACUUM FULL`, which locks the table for its seconds and copies what's left, through the
   write-ahead log too, before the old copy goes: it is refused unless the database, the log and
   twice what the table keeps stay under 1.7 GB (the free plan's disk turned read-only at about
@@ -173,21 +183,47 @@ which worlds' files take the most. Most of a world's room is its pictures, model
 
 ## Hosting plans
 
-Orb runs on Vercel's Pro plan and Supabase's free plan. Why, as measured in December 2026 (a
-handful of visitors a day, one or two people building):
+Orb runs on Vercel's Pro plan and Supabase's free plan, and is being fitted into Vercel's free
+plan (Hobby). What that takes, as measured in December 2026 (a handful of visitors a day, one or
+two people building):
 
-- **Vercel: Pro.** Its base fee is the whole bill: what Orb uses stays inside the credit that comes
-  with it. The free plan (Hobby) stops a whole site that goes over one of its limits, and Orb is
-  close to two of them: 3 to 3.7 of its 4 hours of function CPU a month, and 8.6 of its 10 GB sent
-  through functions (*Fast Origin Transfer*). Nearly all of that is big files: a model over 10 MB
-  is sent by the app at every load of its world (the CDN keeps nothing bigger), so one person
-  building a world with 76 MB of models moved 2 GB in four hours. The file store (above) takes
-  that off the app, but Hobby caps the store too (10 GB sent a month, then it stops for 30 days).
-  Hobby is also for non-commercial sites only, and Orb takes payments. What no longer stands in
-  the way is a deployment's size (Scripts, below: 23 MB of source).
+- **Hobby's limits are for the whole account, a month, and going over one stops every project on
+  it** (for up to 30 days). In the 30 days to December 11 the account used 3.65 of its 4 hours of
+  function CPU (0.7 of them by its other projects), 195 of 360 GB-hours of function memory, 8.6
+  of 10 GB sent through functions (*Fast Origin Transfer*), 253,000 of a million requests. So CPU
+  and what functions send are the two to watch: Vercel → Usage shows both.
+- **What the CPU meter counts is being awake.** *Active CPU* is the processor time of the whole
+  machine an instance runs on, not of Orb's code: at least 10 ms each time it wakes, and about 8
+  to 15 ms for every second it stays awake, whatever it does; memory is 2 GB for each of those
+  seconds. An instance is awake until its last response is sent and the work left for after it
+  is done. Half of Orb's 121 awake hours a month were instances waiting 5.5 s for database
+  connections to time out, so now they close half a second after the last answer
+  ([`src/server/db.ts`](../src/server/db.ts)): a lone request keeps an instance awake 0.6 s and
+  costs about 20 ms, where it was 5.6 s and 60 to 90 ms. A request right behind another still
+  finds them open; one that comes later connects again (75 ms).
+- **A world's files are the rest.** Every file is a request to the app unless the CDN has it, and
+  the CDN starts empty at each deployment (it keeps the app's responses per deployment, and none
+  over 10 MB). A first visit to a 70-file world was 98 requests and 4 s of CPU, 1.6 s of it in
+  five instances started at once for the burst; a second visit costs next to nothing (the browser
+  has the files). Builders cost the most: every version they save has new addresses for all of
+  its files but the big ones (Database space, above). A file store that serves files without the
+  app would take all of this away; none is connected.
+- **Starts.** A request that finds no instance waits about a second for its answer (0.36 s to
+  start one, the rest its first request's work), and 0.7 s even for an instance Pro started ahead
+  of time; a ready one answers in 10 to 100 ms. Hobby starts none ahead. So the database's
+  scheduler calls [`/api/ping`](../src/app/api/ping/route.ts) every four minutes
+  (`POST /api/admin/agent-cron` schedules it), which keeps one instance started and ready for
+  about 0.03 CPU hours a month.
+- **What else Hobby changes**: logs are kept for an hour, functions run 300 s at most and crons
+  once a day (Orb's already do), and it is for non-commercial sites only, while Orb takes
+  payments. A deployment's size no longer stands in the way (Scripts, below: 23 MB of source).
+- **Before switching** (Vercel → Settings → Billing), read a week of Usage on the current code:
+  CPU should stay near half the limit with the other projects counted, and Fast Origin Transfer
+  well under 10 GB, a month.
 - **Supabase: free**, which holds as long as the database stays under 500 MB and sends out under
-  5 GB a month: big files in the file store, a curated game's files on GitHub, and traces and
-  files nothing uses backed up and then let go (Database space, above).
+  5 GB a month. It is at 540 MB: the big files have to leave it for a file store first (Database
+  space, above), next to a curated game's files living on GitHub and traces and unused files
+  being backed up and then let go.
 
 ## Plans and credits
 

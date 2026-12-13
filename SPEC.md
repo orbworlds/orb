@@ -756,6 +756,7 @@ session cookie (same-origin). Errors: `{ error: string, message?: string, retryA
 | `GET /api/me/github` | | `{ login, auto }` or `{ login: null }`: the viewer's GitHub connection |
 | `POST /api/me/github` | `{ token?, auto? }` | `{ login, auto }`: a token once GitHub accepts it (kept sealed); `auto` turns Keep every world on GitHub on or off (400 `github_required` before connecting). `DELETE` forgets the token → `{ login: null }` |
 | `GET /api/cron/github` | (anyone; rate limited) | `{ checked }`: linked worlds not checked for 10 minutes, a few at a time |
+| `GET /api/ping` | | 204 with nothing in it. The database's scheduler asks every four minutes (`/api/admin/agent-cron`), which keeps the app started and ready, so a visitor's first request doesn't wait for it to start |
 | `POST /api/kit/login` | (rate limited by address) | `{ code, poll, url }`: the kit starts signing in; `url` is `/kit/<code>` |
 | `GET /api/kit/login?poll=` | | `{ token, name }` once allowed (once), 202 `{ status: 'pending' }`, 404 expired (10 minutes) |
 | `POST /api/kit/approve` | `{ code }`, as the browser allowing it | `{ name }` (null without one); 404 expired, 409 already allowed |

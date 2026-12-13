@@ -318,6 +318,9 @@ async function run() {
     const c = r.json || {};
     check('ApiConfig shape', typeof c.ai === 'boolean' && typeof c.model === 'string' && typeof c.githubOAuth === 'boolean' && c.passkeys === true && (c.realtime === null || (typeof c.realtime.url === 'string' && typeof c.realtime.key === 'string')), c);
     check('cache-control is short + public', /public/.test(r.headers.get('cache-control') || '') && !/immutable/.test(r.headers.get('cache-control') || ''), r.headers.get('cache-control'));
+    // What the database's scheduler asks to keep the app started: nothing comes back, and nothing is kept.
+    const ping = await request('GET', '/api/ping');
+    check('GET /api/ping → 204, not kept', ping.status === 204 && /no-store/.test(ping.headers.get('cache-control') || ''), `${ping.status} ${ping.headers.get('cache-control')}`);
   });
 
   await section('Me', async () => {

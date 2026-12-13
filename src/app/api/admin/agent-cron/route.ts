@@ -1,14 +1,18 @@
-// POST /api/admin/agent-cron — (admin) schedule the backstop for agent jobs inside the database:
-// every minute pg_cron looks for a build that needs it (running, but no tick holds it) and only
-// then calls /api/cron/agent through pg_net, so long jobs keep going with no page open (see the
-// note in that route) and Orb isn't woken for nothing. A second job forgets the scheduler's own
-// log of runs once a day. Idempotent. GET shows the current schedule.
+// POST /api/admin/agent-cron — (admin) schedule what the database does for Orb by the clock
+// (pg_cron, calling Orb through pg_net). Idempotent; GET shows the schedule.
+// - The backstop for agent jobs: every minute it looks for a build that needs it (running, but no
+//   tick holds it) and only then calls /api/cron/agent, so long jobs keep going with no page open
+//   (see the note in that route) and Orb isn't woken for nothing.
+// - Keeping Orb ready: every four minutes it calls /api/ping, so a visitor doesn't wait for the
+//   app to start (see that route).
+// - Forgetting the scheduler's own log of runs, once a day.
 
 import { isAdmin } from '@/server/auth';
 import { error, json } from '@/server/http';
 import { ready } from '@/server/schema';
 
 const JOB = 'orb-agent-backstop';
+const READY = 'orb-keep-ready';
 const TIDY = 'orb-cron-tidy';
 /**
  * pg_cron writes down every run and never forgets one: 65,000 rows and 35 MB after six weeks of
@@ -46,6 +50,13 @@ export async function POST(req: Request): Promise<Response> {
     log.schedule = (e as Error).message;
   }
   try {
+    const ping = `select net.http_get(url := '${new URL(req.url).origin.replace(/'/g, "''")}/api/ping', timeout_milliseconds := 10000)`;
+    const rows = await db.query<{ id: number }>(`select cron.schedule($1, '*/4 * * * *', $2) as id`, [READY, ping]);
+    log.ready = `ok (job ${rows[0]?.id})`;
+  } catch (e) {
+    log.ready = (e as Error).message;
+  }
+  try {
     const rows = await db.query<{ id: number }>(`select cron.schedule($1, '23 4 * * *', $2) as id`, [TIDY, FORGET]);
     await db.query(FORGET);
     log.tidy = `ok (job ${rows[0]?.id})`;
@@ -59,7 +70,7 @@ export async function GET(req: Request): Promise<Response> {
   if (!isAdmin(req)) return error(401, 'unauthorized', 'Admin token required.');
   const db = await ready();
   try {
-    const jobs = await db.query(`select jobid, jobname, schedule, command, active from cron.job where jobname in ($1, $2) order by jobid`, [JOB, TIDY]);
+    const jobs = await db.query(`select jobid, jobname, schedule, command, active from cron.job where jobname in ($1, $2, $3) order by jobid`, [JOB, READY, TIDY]);
     const runs = await db.query(
       `select status, return_message, start_time from cron.job_run_details where jobid in (select jobid from cron.job where jobname = $1) order by start_time desc limit 5`,
       [JOB],
