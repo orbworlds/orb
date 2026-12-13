@@ -117,19 +117,19 @@ can restrict the project and answer 402). Pulse's **Database** card shows the si
 tables, and `/lab/<key>/space` where it goes: world files still used and not, traces by age, and
 which worlds' files take the most. Most of a world's room is its pictures, models and sounds.
 
-- **Big files have an address of their own, and belong in a file store.** A file of 1 MB and up
+- **Big files have an address of their own, and belong in a file store.** A file of 64 KB and up
   that isn't text (models, pictures, sounds, video) is served at `/api/blob/<hash>.<ext>`
-  ([`src/app/api/blob`](../src/app/api/blob)), which never changes: a browser
-  downloads it once, whichever version or remix of a world asks next. A world's own addresses
-  change with every version, so before, each version a builder saved reloaded all of the world in
-  the preview: one person building a 120 MB world moved 4.6 GB through the app in a day.
-  The bytes of these files are still read from the database (63 files, 296 MB of its 540 MB in
-  December 2026), because **no file store is connected**. With one, they leave the database and
-  the app: a browser asking for such a file is sent on to its address in the store, which serves
-  it however big it is (the CDN keeps the app's own responses only up to 10 MB, and only until
-  the next deployment). [`src/server/store.ts`](../src/server/store.ts) is written for a public
-  Vercel Blob store, each copy at an address that can't be guessed; text and files under 1 MB
-  stay in the database, and so does a file the store doesn't take (it is logged).
+  ([`src/app/api/blob`](../src/app/api/blob)), which never changes: a browser downloads it once,
+  whichever version or remix of a world asks next. A world's own addresses change with every
+  version, so before, each version a builder saved reloaded all of the world in the preview: one
+  person building a 120 MB world moved 4.6 GB through the app in a day.
+  The bytes are still read from the database, because **no file store is connected**. With one,
+  such files of 1 MB and up (63 files, 296 MB of the database's 540 MB in December 2026) leave
+  the database and the app: a browser asking for one is sent on to its address in the store,
+  which serves it however big it is (the CDN keeps the app's own responses only up to 10 MB, and
+  only until the next deployment). [`src/server/store.ts`](../src/server/store.ts) is written
+  for a public Vercel Blob store, each copy at an address that can't be guessed; text and files
+  under 1 MB stay in the database, and so does a file the store doesn't take (it is logged).
   To set that one up: Vercel → the project → Storage → Create → Blob, access **Public**, connected
   to the project for all environments (or `vercel blob create-store orb-files --access public`),
   then deploy. `POST /lab/<key>/space {"do":"store"}` says whether the store takes a file (it

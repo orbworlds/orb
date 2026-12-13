@@ -75,6 +75,11 @@ const realFetch = globalThis.fetch;
 describe('the file store', () => {
   let pg;
   let db;
+  /** Where the app sends a browser that asks for a file under `path` (as its routes do, src/app/api/tree and /blob): its address in the store, or null when the app sends the file itself. */
+  const storedAddress = async (sha, path) => {
+    const place = await F.blobPlace(db, sha);
+    return place ? F.storedAs(place.stored, F.contentType(path)) : null;
+  };
   const row = async (sha) => (await db.query(`select source, octet_length(data)::int as n, size from orb_blobs where sha = $1`, [sha]))[0];
   /** The store's copies of a file, by pathname: ["<sha[0:2]>/<sha>.<key>.<kind>", …]. */
   const copies = (sha) => [...store.objects.keys()].filter((k) => k.includes(sha));
@@ -156,7 +161,7 @@ describe('the file store', () => {
     const small = binary(5_000, 8, 'glTF');
     const text = Buffer.alloc(BIG, 65);
     for (const b of [model, unknown, small, text]) await F.putBlob(db, b);
-    const at = async (b, path) => F.storedAddress(db, sha256(b), path);
+    const at = (b, path) => storedAddress(sha256(b), path);
     assert.equal(await at(model, 'models/ship.glb'), (await row(sha256(model))).source);
     assert.equal(await at(model, 'models/ship.GLB'), (await row(sha256(model))).source);
     assert.equal(await at(model, 'models/ship.png'), null, 'not as a picture');
@@ -176,7 +181,7 @@ describe('the file store', () => {
       const r = await row(sha);
       assert.deepEqual([r.source, r.n], [null, data.length]);
       assert.deepEqual(copies(sha), []);
-      assert.equal(await F.storedAddress(db, sha, 'a.bin'), null);
+      assert.equal(await storedAddress(sha, 'a.bin'), null);
     } finally {
       store.down = false;
     }
@@ -259,7 +264,7 @@ describe('the file store', () => {
     assert.deepEqual([moved.files, moved.bytes, moved.kept], [1, model.length, 0]);
     assert.deepEqual(await row(sha), { source: `o/r@${COMMIT}/models/ship.glb`, n: 0, size: model.length });
     assert.deepEqual(copies(sha), []);
-    assert.equal(await F.storedAddress(db, sha, 'models/ship.glb'), null, 'the app sends it from GitHub now');
+    assert.equal(await storedAddress(sha, 'models/ship.glb'), null, 'the app sends it from GitHub now');
   });
 
   test('a trace reads a world’s big file from the store: traces keep no copy of it', async () => {
