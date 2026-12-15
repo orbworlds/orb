@@ -163,6 +163,22 @@ test('a Vite worker import', () => {
   assert.match(js, /const TerrainWorker = function \(o\) \{ return new Worker\(new URL\("\.\/terrain\.worker\.js", import\.meta\.url\), \{ type: 'module', \.\.\.o \}\); \};/);
 });
 
+test('a Vite raw import: the file’s text, read beside the module', () => {
+  const js = rewriteModuleForOrb(`import * as THREE from 'three';\nimport skyShader from './sky.glsl?raw'\nconst m = new THREE.ShaderMaterial({ fragmentShader: skyShader });`, { path: 'src/cosmos.js', files: new Set(['src/cosmos.js', 'src/sky.glsl']) });
+  assert.match(js, /const skyShader = await \(await fetch\(new URL\("\.\/sky\.glsl", import\.meta\.url\)\)\)\.text\(\);/);
+  assert.doesNotMatch(js, /\?raw/);
+  assert.match(js, /from 'three'/, 'other imports stay');
+});
+
+test('a stylesheet’s imports of packages come from jsdelivr; its own files stay', () => {
+  const css = rewriteCssForOrb(`@import '@fontsource/caveat/latin-700.css';\n@import url("normalize.css/normalize.css");\n@import './local.css';\n@import 'theme/dark.css';\n@import url(https://fonts.googleapis.com/css2?family=Inter);\nbody { margin: 0 }`, 'style.css', new Set(['style.css', 'theme/dark.css']), JSON.stringify({ dependencies: { '@fontsource/caveat': '^5.3.1' } }));
+  assert.match(css, /@import url\("https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource\/caveat@\^5\.3\.1\/latin-700\.css"\);/);
+  assert.match(css, /@import url\("https:\/\/cdn\.jsdelivr\.net\/npm\/normalize\.css\/normalize\.css"\);/, 'a package package.json doesn\'t name: its latest');
+  assert.match(css, /@import '\.\/local\.css';/);
+  assert.match(css, /@import 'theme\/dark\.css';/, 'a file of the world’s stays');
+  assert.match(css, /@import url\(https:\/\/fonts\.googleapis\.com/);
+});
+
 test('a stylesheet’s files from the site’s top', () => {
   const css = rewriteCssForOrb(`@font-face { src: url('/fonts/a.woff2') format('woff2'), url(/fonts/b.woff?v=2); } x { background: url(/nope.png); }`, 'src/styles/main.css', new Set(['fonts/a.woff2', 'fonts/b.woff']));
   assert.equal(css, `@font-face { src: url('../../fonts/a.woff2') format('woff2'), url(../../fonts/b.woff?v=2); } x { background: url(/nope.png); }`);

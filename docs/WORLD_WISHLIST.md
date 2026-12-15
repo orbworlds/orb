@@ -854,6 +854,51 @@ Scouted in October 2026; the ones that played in Orb's frame are in Explore now.
   **Podium Rush**, **Taco Rush**, **Kamimichi**, **Mansion** (a house on a Korean hillside),
   **Rideloom** and **Highway 1** refuse a frame; Chengdu Roam didn't answer.
 
+- **Scouted on 15 December 2026** (a week's worth: 59 new topics in the three.js forum's Showcase,
+  Show HN, about 500 GitHub repositories and 60 new games on aiarcade.games; games.omgithub.com is
+  unchanged since 1 December). Added: **The Peony Pavilion** (游園驚夢, supremeLan's four-act puzzle
+  after the Kunqu opera, among Southern Song courtyards and water gardens; its code isn't public, so
+  it is embedded), **Starry Meadow** (LiangKam's painted night meadow with a painter's cottage under
+  a swirling sky; MIT, hosted: it imports its shaders with Vite's `?raw`, which the importer now
+  reads), **Sunflower Drive** (Sepehr Radmard's road trip through seven worlds painted after Van
+  Gogh, Picasso, Monet, Hokusai, Klimt, Mondrian and Dalí; hosted: its stylesheet imports font
+  packages by name, which the importer now takes from jsdelivr), **Lucknow in 3D** (aahmed-se's
+  miniature Lucknow from dawn to a rainy night; hosted from its `docs/` page) and **Aurelia · Isle
+  of Light** (ammosu's sunset island of seven sun shards and a lighthouse; MIT, hosted). Held, with
+  five better ones in this week: **Mosslight Hollow** (Sayli Changan's floating storybook valley of
+  five lost wisps, MIT; it hosts in Orb), **Suzhou in 3D** (CrazyStarXu's miniature Suzhou from
+  Tiger Hill to Jinji Lake; it hosts in Orb), **Solstice** (日曜林境, xuzhiming's red-moon sunset forest
+  on foot or in flight), **Swingverse** (earthtojake's swinging over a painted Manhattan, MIT; it
+  refuses a frame, so it would be hosted), **Bear & Breeze** (追风小熊, lobc4ever's storybook bicycle
+  ride, MIT), **Cat Home Simulator** (dthree's cozy living room of cats, a folder of
+  dthree.github.io), **Aokaze** (JayDev-27's anime-style Wind Isles, MIT), **Aetheria** (a fairytale
+  town to walk), **Pusula** (Burak Reis's cozy fishing and card game across three seas), **Ajaccio
+  in 3D** (Ajaccio in a clean comic style, with a 1930s Traction Avant and the little train),
+  **Ratikka** (a Helsinki tram simulator), tinsever's **Karlsruhe tram** simulator (it refuses a
+  frame), **Lantern Drift** (天燈漂流, sky lanterns over a mountain town; only its title tried),
+  **Star-Cat Skatepark** (fanhhh1103's skating cat) and **Vesper** (a French bathhouse of 17 rooms,
+  MIT; its camera looked at the roof here). Left out: Living Paris (it shows a picture without a
+  real GPU), SpaceX Starbase on Earthskip (plain), Nitro Cities (a name first), Grid Hour (a racing
+  lobby), WorldIslands (a geography site with sign-in), SimAnyCity (a city builder from above),
+  Inflation Town (2D), Magic Mixtures (blank here), Muscle.fyi (an atlas), Black Hole, GridKeeper
+  and the laser puzzle (small puzzles), Pagaday (a board game), Apogee (Star Wars), Word, Please. (a
+  word game), Chop Champ (an idle game), Stillwater (a scroll of landscapes), Metacube (on
+  Starknet), No Kings Left (an action MMO), Eldritch (WebGPU), Berlin Syndikat (crime, 18+), the
+  Hiroshima Archive (an archive), Desk & Wall (a product), Fleur (a site), a WebAR beach door (a
+  studio's demo), the Nissan Skyline (a car), Palaces Through Time (an atlas page; its palace not
+  tried this week), the Sword Art Online, Attack on Titan and Three-Body worlds (fan works), Boracay
+  (gangsters and alcohol), Toronto Days (sign-in), Lone Star Run (plain), Full Steam Quest (a kids'
+  train quiz, menus here), Cơm Ơi! (a Vietnamese cooking school behind menus), Prime Time Cricket
+  (its menu didn't start a match here), Street Stories: Kochi (plain), the Mont Blanc freeride (a
+  plain white run), and from aiarcade.games Black Tide (survival), Breakwater and Hollowcore
+  (shooters), Monsoon 2099 (a survival shooter), Myvi Vice (GTA-style), Deep Court and Pusula Arena
+  (fighting), Mind the Gap (a London Underground mystery), Vitreum and Ge mig sill! (2D), Moon Bay
+  Wishes (a lobby) and The Cocoa Express (on itch.io). **Seoulrama** (low-poly Seoul with live
+  trains), **Haikou Bay**, **San Francisco before 1906**, **Dive** (a museum of Islamic history
+  underwater), **Zen Garden**, **Project Overworld**, **Nazaré Canyon**, **Be With Me**, **Survival
+  Angler**, **Another Orb**, **Drift Network**, **Decorate the Nettle**, **Pine Temple** (on
+  itch.io), **Wudang** (青云问道) and **Echoes of Velora** refuse a frame.
+
 ## Embeds we would add if their sites allowed it
 
 These refuse to load in a frame (`X-Frame-Options` or `frame-ancestors`). Asking their authors to
@@ -864,7 +909,7 @@ Labs, Still Night, Tidebreaker, Operation Elsewhere, Heatsink, Junkyard King, Cl
 Michi, Claude of Tanks, GTA Kenny City, Wyrmhole, The Aviator, Engine-X, HarbourLine, SKYWAKE,
 Stovetop, Vizbite, Cake Farm, Akira Toriyama's drawing room, Collection of Beauty, Tour du Pain, Mini Racing,
 Threshold, Hong Kong Birthday Patrol, Tangle, Omnistew, AH NAH TRAH, Clayground, Bellripple, DailyPlay Rally,
-Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, Banter Camp, 3D Frog Frenzy, Lost Egg Valley and Rift Hunter (on itch.io), Snooker Rivals, CatLife 3D, ALKALIO, Spring & Dune, Puttlandia, Isle of Maybe, Podium Rush, Taco Rush, Kamimichi, Mansion (mansion.technehaus.co), Rideloom, Highway 1, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
+Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, Banter Camp, 3D Frog Frenzy, Lost Egg Valley and Rift Hunter (on itch.io), Snooker Rivals, CatLife 3D, ALKALIO, Spring & Dune, Puttlandia, Isle of Maybe, Podium Rush, Taco Rush, Kamimichi, Mansion (mansion.technehaus.co), Rideloom, Highway 1, Seoulrama, Haikou Bay, San Francisco before 1906, Dive (dive.islam.museum), Zen Garden, Project Overworld, Nazaré Canyon, Be With Me, Survival Angler, Another Orb, Drift Network, Decorate the Nettle, Pine Temple (on itch.io), Wudang, Echoes of Velora, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
 
 Three refuse a frame but are MIT on GitHub, yet are too big for a world (200 MB and 10 MB a file since, `FILE_LIMITS` in
 `src/server/files.ts`) and need a Vite build: **False Earth** (momentchan/false-earth: an astronaut

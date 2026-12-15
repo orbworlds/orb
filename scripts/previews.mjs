@@ -1061,6 +1061,22 @@ const SHOTS = {
   },
   // Lakeside Glacier: walking down the path between the cherry trees toward the lake and the glacier
   'aw-lakeside-glacier': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 20000, settle: 1, hold: ['w'] },
+  // Starry Meadow: the traveller walking into the golden meadow under the swirling sky, once off the bridge (Begin the
+  // journey, its opening skipped with Space)
+  'aw-starry-meadow': {
+    viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 30000,
+    steps: [{ click: [640, 714], wait: 4000 }, { key: 'Space', wait: 4000 }], settle: 3.5, hold: ['w'], crf: [61, 40],
+  },
+  // Sunflower Drive: the little red car cruising the dirt road through the sunflowers under Van Gogh's sky, the red
+  // raindrops it weaves between passing by (C: Cruise)
+  'aw-sunflower-drive': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 25000, steps: [{ click: [640, 400], wait: 2000 }, { key: 'c', wait: 3000 }], settle: 2, crf: [48, 33] },
+  // Lucknow in 3D: the miniature city at golden hour, turned slowly round Rumi Darwaza
+  'aw-lucknow-in-3d': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 30000, steps: [{ wheel: -250, wait: 4000 }], settle: 1, drag: swing(120, 0), crf: [49, 33] },
+  // Aurelia: the traveller setting off across the sunset island toward the lighthouse (Begin journey)
+  'aw-aurelia-isle-of-light': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 25000, steps: [{ click: [306, 543], wait: 6000 }], settle: 1, hold: ['w'], crf: [47, 32] },
+  // The Peony Pavilion: the scholar's pavilion over the misty lake among the blossoms, the view turned slowly (Enter the
+  // dream)
+  'ext-peony-pavilion': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 25000, steps: [{ click: [640, 686], wait: 12000 }], settle: 1, drag: swing(90, 0) },
 };
 
 /** Runs in every frame before its scripts: a clock that only moves when the recorder says so. */

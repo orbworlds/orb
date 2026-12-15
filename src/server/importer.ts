@@ -269,12 +269,21 @@ function byAddress(js: string, imports: Record<string, string>): string {
   });
 }
 
-/** url(/fonts/a.woff2) in a stylesheet meant the site's top: a file of the world's becomes relative to the sheet. */
-export function rewriteCssForOrb(css: string, path: string, files: ReadonlySet<string>): string {
+/**
+ * url(/fonts/a.woff2) in a stylesheet meant the site's top: a file of the world's becomes relative to the sheet. A
+ * package's sheet it imports (`@import '@fontsource/caveat/latin-700.css'`, as a bundler finds it in node_modules)
+ * comes from jsdelivr, at the version package.json names.
+ */
+export function rewriteCssForOrb(css: string, path: string, files: ReadonlySet<string>, pkgJson?: string | null): string {
   const up = '../'.repeat(path.split('/').length - 1);
-  return css.replace(/url\(\s*(["']?)\/(?!\/)([^"')?#\s]+)([^"')]*)\1\s*\)/g, (all, q: string, p: string, rest: string) =>
-    files.has(p) ? `url(${q}${up}${p}${rest}${q})` : all,
-  );
+  return css
+    .replace(/@import\s+(?:url\(\s*)?(["'])((?:@[\w.-]+\/)?[a-zA-Z0-9_][\w.-]*\/[^"'\s)]+)\1\s*\)?/g, (all, _q: string, spec: string) => {
+      const at = files.has(join(dirOf(path), spec)) ? null : npmFile(`node_modules/${spec}`, pkgJson);
+      return at ? `@import url(${JSON.stringify(at)})` : all;
+    })
+    .replace(/url\(\s*(["']?)\/(?!\/)([^"')?#\s]+)([^"')]*)\1\s*\)/g, (all, q: string, p: string, rest: string) =>
+      files.has(p) ? `url(${q}${up}${p}${rest}${q})` : all,
+    );
 }
 
 /** Vite's `import.meta.glob('../world/*.js')` from the module at `path`: the matching files, as written. */
@@ -305,6 +314,10 @@ export function rewriteModuleForOrb(js: string, at?: { path: string; files: Read
     // Vite's `import W from './w.js?worker'`: W makes a worker of that module.
     js = js.replace(/\bimport\s+([\w$]+)\s+from\s*(["'])(\.{1,2}\/[^"'?\n]+)\?worker(?:&inline)?\2\s*;?/g, (_all, name: string, _q: string, file: string) =>
       `const ${name} = function (o) { return new Worker(new URL(${JSON.stringify(file)}, import.meta.url), { type: 'module', ...o }); };`,
+    );
+    // Vite's `import text from './sky.glsl?raw'`: the file's text, read from beside the module.
+    js = js.replace(/\bimport\s+([\w$]+)\s+from\s*(["'])(\.{1,2}\/[^"'?\n]+)\?raw\2\s*;?/g, (_all, name: string, _q: string, file: string) =>
+      `const ${name} = await (await fetch(new URL(${JSON.stringify(file)}, import.meta.url))).text();`,
     );
     // Bundlers find `./config` as config.js (or config/index.js, or a .ts served as .js): browsers need the file's name.
     js = js.replace(RELATIVE_IMPORTS, (all, q1: string | undefined, s1: string | undefined, q2: string | undefined, s2: string | undefined) => {
@@ -537,7 +550,7 @@ export async function importRepo(db: Db, ref: RepoRef, opts: { token?: string | 
     const rel = relOf(p);
     let bytes: Buffer = data;
     if (pages.has(p)) bytes = Buffer.from(pages.get(p)!);
-    else if (/\.css$/i.test(rel)) bytes = Buffer.from(rewriteCssForOrb(data.toString('utf8'), rel, names));
+    else if (/\.css$/i.test(rel)) bytes = Buffer.from(rewriteCssForOrb(data.toString('utf8'), rel, names, pkgJson));
     else if (/\.m?js$/i.test(rel)) {
       const js = rewriteModuleForOrb(data.toString('utf8'), { path: rel, files: names });
       bytes = Buffer.from(inWorkers.has(p) ? byAddress(js, imports) : js);

@@ -5612,5 +5612,127 @@
       "author_url": "https://github.com/rzliwh",
       "made_with": "three.js"
     }
+  },
+  {
+    "id": "ext-peony-pavilion",
+    "name": "The Peony Pavilion",
+    "description": "Fold a book into stairs, find your way through paired mirrors and look for the angle that joins a bridge, in four acts of a garden dream from the Kunqu opera, set among Southern Song courtyards and water gardens.",
+    "kind": "external",
+    "external_url": "https://youyuan-song.pages.dev/",
+    "author_name": "supremeLan",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/ext-peony-pavilion.webp",
+    "origin": {
+      "post_url": "https://discourse.threejs.org/t/the-peony-pavilion-a-four-act-browser-puzzle-inspired-by-monument-valley/98980",
+      "platform": "three.js forum",
+      "posted_at": "2026-12-12",
+      "handle": "supremeLan",
+      "author_url": "https://youyuan-song.pages.dev/",
+      "made_with": "three.js"
+    }
+  },
+  {
+    "id": "aw-starry-meadow",
+    "name": "Starry Meadow",
+    "description": "Walk a painted meadow at night, from the golden flowers along the stream to a painter's cottage and the bridge, under a swirling sky where shooting stars pass and the music answers where you look.",
+    "kind": "external",
+    "external_url": "https://liangkam.github.io/starry-meadow/",
+    "source_url": "https://github.com/LiangKam/starry-meadow",
+    "author_name": "LiangKam",
+    "tags": [
+      "world"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/aw-starry-meadow.webp",
+    "native": {
+      "license": "MIT"
+    },
+    "origin": {
+      "post_url": "https://github.com/LiangKam/starry-meadow",
+      "platform": "github",
+      "posted_at": "2026-12-12",
+      "handle": "LiangKam",
+      "author_url": "https://github.com/LiangKam",
+      "made_with": "three.js and TypeScript"
+    }
+  },
+  {
+    "id": "aw-sunflower-drive",
+    "name": "Sunflower Drive",
+    "description": "Take a little car through seven worlds painted after Van Gogh, Picasso, Monet, Hokusai, Klimt, Mondrian and Dalí, starting on a dirt road between sunflower fields under a swirling starry sky.",
+    "kind": "external",
+    "external_url": "https://sepehr071.github.io/sunflower-drive/",
+    "source_url": "https://github.com/sepehr071/sunflower-drive",
+    "author_name": "Sepehr Radmard",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/aw-sunflower-drive.webp",
+    "native": {},
+    "origin": {
+      "post_url": "https://github.com/sepehr071/sunflower-drive",
+      "platform": "github",
+      "posted_at": "2026-12-12",
+      "handle": "sepehr071",
+      "author_url": "https://github.com/sepehr071",
+      "made_with": "three.js"
+    }
+  },
+  {
+    "id": "aw-lucknow-in-3d",
+    "name": "Lucknow in 3D",
+    "description": "Turn a miniature Lucknow from dawn to a rainy night, follow an auto-rickshaw through Rumi Darwaza, watch boats on the Gomti and look inside its buildings.",
+    "kind": "external",
+    "external_url": "https://aahmed-se.github.io/lucknow-3d/",
+    "source_url": "https://github.com/aahmed-se/lucknow-3d",
+    "author_name": "aahmed-se",
+    "tags": [
+      "world"
+    ],
+    "verified": false,
+    "featured": 61,
+    "thumb_url": "/seeds/aw-lucknow-in-3d.webp",
+    "native": {},
+    "origin": {
+      "post_url": "https://github.com/aahmed-se/lucknow-3d",
+      "platform": "github",
+      "posted_at": "2026-12-12",
+      "handle": "aahmed-se",
+      "author_url": "https://github.com/aahmed-se",
+      "made_with": "three.js"
+    }
+  },
+  {
+    "id": "aw-aurelia-isle-of-light",
+    "name": "Aurelia · Isle of Light",
+    "description": "Walk and glide across a windswept island at sunset, gathering seven sun shards in any order to light its lighthouse again, then take to the air from the lookout.",
+    "kind": "external",
+    "external_url": "https://ammosu.github.io/aurelia-isle-of-light/",
+    "source_url": "https://github.com/ammosu/aurelia-isle-of-light",
+    "author_name": "ammosu",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 61,
+    "thumb_url": "/seeds/aw-aurelia-isle-of-light.webp",
+    "native": {
+      "license": "MIT"
+    },
+    "origin": {
+      "post_url": "https://aiarcade.games/play/aurelia-isle-of-light",
+      "platform": "AI Arcade",
+      "posted_at": "2026-12-14",
+      "handle": "ammosu",
+      "author_url": "https://github.com/ammosu",
+      "made_with": "three.js"
+    }
   }
 ]
