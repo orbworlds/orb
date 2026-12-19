@@ -188,19 +188,28 @@ plan (Hobby). What that takes, as measured in December 2026 (a handful of visito
 two people building):
 
 - **Hobby's limits are for the whole account, a month, and going over one stops every project on
-  it** (for up to 30 days). In the 30 days to December 11 the account used 3.65 of its 4 hours of
-  function CPU (0.7 of them by its other projects), 195 of 360 GB-hours of function memory, 8.6
-  of 10 GB sent through functions (*Fast Origin Transfer*), 253,000 of a million requests. So CPU
-  and what functions send are the two to watch: Vercel → Usage shows both.
+  it** (for up to 30 days): 4 hours of function CPU, 360 GB-hours of function memory, 10 GB sent
+  through functions (*Fast Origin Transfer*), a million requests. The bill is the measure (Vercel
+  → Usage; the charges export, `GET /v1/billing/charges`, names the project on every line). In the
+  two weeks to December 11 the account was on pace for 3.1 CPU hours a month (2.7 of them Orb's),
+  190 GB-hours and 13.5 GB; in the six days from December 13, on the code described here, for 2.0
+  CPU hours (Orb 1.1, the account's other projects 0.9), 26 GB-hours and 4.7 GB, with 0.2 of a
+  million function requests and 0.3 of a million CDN requests. So CPU and what functions send are
+  the two to watch.
 - **What the CPU meter counts is being awake.** *Active CPU* is the processor time of the whole
   machine an instance runs on, not of Orb's code: at least 10 ms each time it wakes, and about 8
   to 15 ms for every second it stays awake, whatever it does; memory is 2 GB for each of those
   seconds. An instance is awake until its last response is sent and the work left for after it
   is done. Half of Orb's 121 awake hours a month were instances waiting 5.5 s for database
   connections to time out, so now they close half a second after the last answer
-  ([`src/server/db.ts`](../src/server/db.ts)): a lone request keeps an instance awake 0.6 s and
-  costs about 20 ms, where it was 5.6 s and 60 to 90 ms. A request right behind another still
-  finds them open; one that comes later connects again (75 ms).
+  ([`src/server/db.ts`](../src/server/db.ts)): a lone request keeps an instance awake 0.6 s where
+  it was 5.6 s. A request right behind another still finds them open; one that comes later
+  connects again (75 ms).
+- **The bill counts more CPU than Vercel's own request records show.** The records and the
+  Observability charts (`function_cpu_time_ms`) reported 0.14 CPU hours for the six days from
+  December 13 and the bill counted 0.22, 1.6 times as much; on the old code, with instances awake
+  for longer, it was two to nearly three times. Plan with the bill. By the bill a request costs
+  Orb about 55 ms on average where it cost about 100.
 - **A world's files are the rest.** Every file is a request to the app unless the CDN has it, and
   the CDN starts empty at each deployment (it keeps the app's responses per deployment, and none
   over 10 MB). A first visit to a 70-file world was 98 requests and 4 s of CPU, 1.6 s of it in
@@ -213,17 +222,36 @@ two people building):
   of time; a ready one answers in 10 to 100 ms. Hobby starts none ahead. So the database's
   scheduler calls [`/api/ping`](../src/app/api/ping/route.ts) every four minutes
   (`POST /api/admin/agent-cron` schedules it), which keeps one instance started and ready for
-  about 0.03 CPU hours a month.
+  about 0.07 billed CPU hours a month. In the six days from December 13, 94% of requests found a
+  ready instance, and 78% of the first requests after a quiet minute (72% before; 15% took one Pro
+  had started, 7% started one). What still starts instances is requests arriving together: each
+  needs an instance of its own and only one is kept ready. The app asks for five things at once
+  when it opens (the account, the plan, three lists of worlds) and a world for dozens of files, so
+  a third of the app's openings wait about a second for part of what they asked, on either plan.
+  The pages (`/<handle>`, `/explore`; a world's own page is kept by the CDN and rebuilt behind
+  it) run in a function of their own, which the call doesn't reach: on Pro they mostly found an
+  instance started ahead.
+- **What grows with players.** A world's shared store is a request for every save
+  (`/api/worlds/<id>/store`, about 37 ms of billed CPU each). Orbcraft saves what a builder changes
+  every 1.5 to 2 seconds: about 1,500 requests and 55 s of CPU for an hour of one person building,
+  a quarter of Orb's CPU in that week. On Hobby that is the number to watch when a game gets
+  popular (it is set in the game: `saveEveryMs` in orbworlds/orbcraft).
 - **What else Hobby changes**: logs are kept for an hour, functions run 300 s at most and crons
   once a day (Orb's already do), and it is for non-commercial sites only, while Orb takes
   payments. A deployment's size no longer stands in the way (Scripts, below: 23 MB of source).
-- **Before switching** (Vercel → Settings → Billing), read a week of Usage on the current code:
-  CPU should stay near half the limit with the other projects counted, and Fast Origin Transfer
-  well under 10 GB, a month.
+- **Before switching** (Vercel → Settings → Billing), move the big files out of the database
+  (Database space, above). The six days from December 13 came to half of Hobby's CPU with the
+  account's other projects counted, and to under half of its 10 GB through functions; but 96% of
+  those gigabytes are big files read out of the database for `/api/blob` (one visit to a heavy
+  world is 0.2 GB, and a builder moved 4.7 GB in a day before those files had addresses of their
+  own), and the same bytes count against Supabase's 5 GB: at 0.15 GB a day they use nearly all of
+  it. A big file read that way also takes up to 14 s to start arriving.
 - **Supabase: free**, which holds as long as the database stays under 500 MB and sends out under
-  5 GB a month. It is at 540 MB: the big files have to leave it for a file store first (Database
-  space, above), next to a curated game's files living on GitHub and traces and unused files
-  being backed up and then let go.
+  5 GB a month. It is at 562 MB (19 December, growing about 3 MB a day), and what it sent out in
+  the billing period to mid-December went over: multiplayer rooms were off until the next period
+  began, around 16 December. The big files have to leave it for a file store (Database space, above),
+  next to a curated game's files living on GitHub and traces and unused files being backed up and
+  then let go.
 
 ## Plans and credits
 
