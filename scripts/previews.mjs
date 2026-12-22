@@ -1077,6 +1077,19 @@ const SHOTS = {
   // The Peony Pavilion: the scholar's pavilion over the misty lake among the blossoms, the view turned slowly (Enter the
   // dream)
   'ext-peony-pavilion': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 25000, steps: [{ click: [640, 686], wait: 12000 }], settle: 1, drag: swing(90, 0) },
+  // Bellweather: Bramble padding up Firefly Lane in the lantern light, past the wet shopfronts and the red bicycle
+  'aw-bellweather': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 30000, settle: 1, hold: ['w'] },
+  // Solstice: walking up the stream through the red forest toward the glowing orb as the fawn steps past (at half speed:
+  // a walk reaches the orb in seconds)
+  'aw-solstice': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 60000, init: halved, steps: [{ click: [640, 400], wait: 2000 }], settle: 1, hold: ['w'] },
+  // A Little Christmas Village: the lit tree in the snowy square at night, carollers and the clock tower beyond, the view
+  // turned slowly (Enter the village)
+  'ext-little-christmas-village': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 20000, steps: [{ click: [230, 556], wait: 10000 }], settle: 1, drag: swing(120, 0) },
+  // Stanford Campus Walk: walking across the Main Quad toward Memorial Church at dusk
+  'ext-stanford-campus-walk': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, wait: 25000, settle: 1, hold: ['w'] },
+  // Kowloon Walled City 1989: the wet lantern market in the rain, people passing under umbrellas, the view turned slowly
+  // (its walk, `?walk`)
+  'ext-kowloon-1989': { viewport: [1280, 800], scale: 1, size: [1280, 800], sub: 1, query: 'walk', wait: 30000, settle: 1, drag: swing(80, 0) },
 };
 
 /** Runs in every frame before its scripts: a clock that only moves when the recorder says so. */

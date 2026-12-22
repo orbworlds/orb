@@ -899,6 +899,53 @@ Scouted in October 2026; the ones that played in Orb's frame are in Explore now.
   Angler**, **Another Orb**, **Drift Network**, **Decorate the Nettle**, **Pine Temple** (on
   itch.io), **Wudang** (青云问道) and **Echoes of Velora** refuse a frame.
 
+- **Scouted on 22 December 2026** (a week's worth: 53 new topics in the three.js forum's Showcase,
+  Show HN, about 350 GitHub repositories and 77 new games on aiarcade.games). Added: **Bellweather**
+  (Ryan Bowen's Bramble the cat in a lantern-lit harbour town after the rain, with 30 skyfish to
+  bring home, four wind bells to ring and seven neighbours' lost things to find; MIT, hosted from
+  its `play/` folder, one 10 MB HTML file), **Solstice** (日曜林境, xuzhiming's sunset forest of red
+  leaves round a glowing orb, with a fawn and swallows, on foot or in flight; hosted from its
+  `docs/` site, the page unpacking its 48 MB scene itself), **A Little Christmas Village** (Isravel
+  Raj's snowy Victorian village on Christmas Eve, with the tree to light, a card to make at the post
+  office and the Christmas Express up the hill to the Nativity; its code isn't public, so it is
+  embedded), **Stanford Campus Walk** (Brian Hamachek's dusk walk from Palm Drive and the Oval to
+  the Main Quad, Memorial Church and White Plaza; embedded) and **Kowloon Walled City 1989** (Daniil
+  Malai's two-minute film of the Walled City's rise and fall, and a walk through its market, lanes,
+  flats and roofs in 1989; MIT, but its page is a React build with `.jsx`, so it is embedded). Held,
+  with five better ones in this week: **Hajimi: Clover Court** (TwoTurtles Studio's cat adventure
+  round a town square, with friends to make and food, water and mood to mind; a built game that
+  would host; this week's cat was Bramble), **Virtua City** (San Francisco at golden hour from the
+  Palace of Fine Arts, with places and a tour; embedded only), **Puu** (akkauppi's walk in a
+  recorded Finnish forest whose 60 years of growth play back; MIT), **Aspera** (carsonjan's two
+  expeditions on a ringed low-poly planet, Breakwater and The Hollow Sea; playtests for now),
+  **Curvelo 3D** (Diego Marinho's historic centre of Curvelo, Minas Gerais), **Sunshower Harbor**
+  (loaff123's miniature fishing harbour in a sunshower), **Floodkeep** (a puzzle of little islands
+  where the tide is routed, not walled out), **Flutterfield** (a cozy meadow of butterflies to
+  catch, raise and duel), **One Breath** (a freediving simulator at 69 real sites, from Dean's Blue
+  Hole on), **Mageza** (a minibus taxi simulator in Gauteng), **Open Bengal** (life and work in
+  Bangladesh and Kolkata, MIT), **Automotive 101** (children walk a garage to learn how a car works,
+  MIT), **Drift World** (arcade drifting through cartoon Honolulu, Seattle and Hong Kong),
+  **Nightdrive** (a synthwave night drive whose music you compose), **GTV 7** (driving Austria from
+  Hallstatt on map data), **Somewhere, For You** (an Indian meadow with horses and a dragon to ride,
+  MIT but a React build), **Highland Trails** (off-road expeditions), **Sýndarvík** (all of
+  Reykjavík to drive, sail and fly over, "GTA-style"; not tried past its start) and **Seoraksan**
+  (freeboxwork's hike up Seoraksan on three trails: 195 MB, so it would host just under the limit,
+  but too heavy for the test machine's software GPU to check, so it waits for a real one); last
+  week's held ones stay held. Left out: Smallopolis and Tiberava (city builders seen from above,
+  behind menus), SiteWorld (a tool), the Podmore Place tour (a sales demo), Yan Sanayi (on a game
+  portal with ads), Pickleball Allstars (app stores and sign-up first), Browser GP (Formula One
+  liveries), Luma Shoals and Pintsize GP (2D), Pebble Curl (asks about analytics first), Midnight
+  Shift (WebGPU), Port Solana, Aerolith and Alpenglow (they stayed on their loading screens here),
+  Lommehopp (couldn't load its mountain here), the voxel car game and Đà Lạt (plain), Ocean Terminus
+  (401 MB, and a gallery first), GTF (dark here), A380 Atlas (an airliner's cabin), Kuznechnoe (a
+  map first), Cozy Drive (Explore has calm drives), Apple's first offices (a film first), Brushy
+  Creek Adventures (a children's world online), the Christmas card cabin, Draw Me Home, Christmas
+  Inside a Wish and the infinite Christmas tree (cards and toys), Aetheria (its site is off now) and
+  Boise in 3D (a checkpoint turns the test browser away). **Airports 3D** (SFO), **VbRally**,
+  **Rahwan**, **OpenCraft**'s Rome, **A Quiet Temple**, **MathAtlas**, the OpenStreetMap driving and
+  train simulator on getbutterfly.com, **Open Racer**, the **Pageford library** (on itch.io) and
+  **Paper Wonderland** refuse a frame.
+
 ## Embeds we would add if their sites allowed it
 
 These refuse to load in a frame (`X-Frame-Options` or `frame-ancestors`). Asking their authors to
@@ -909,7 +956,7 @@ Labs, Still Night, Tidebreaker, Operation Elsewhere, Heatsink, Junkyard King, Cl
 Michi, Claude of Tanks, GTA Kenny City, Wyrmhole, The Aviator, Engine-X, HarbourLine, SKYWAKE,
 Stovetop, Vizbite, Cake Farm, Akira Toriyama's drawing room, Collection of Beauty, Tour du Pain, Mini Racing,
 Threshold, Hong Kong Birthday Patrol, Tangle, Omnistew, AH NAH TRAH, Clayground, Bellripple, DailyPlay Rally,
-Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, Banter Camp, 3D Frog Frenzy, Lost Egg Valley and Rift Hunter (on itch.io), Snooker Rivals, CatLife 3D, ALKALIO, Spring & Dune, Puttlandia, Isle of Maybe, Podium Rush, Taco Rush, Kamimichi, Mansion (mansion.technehaus.co), Rideloom, Highway 1, Seoulrama, Haikou Bay, San Francisco before 1906, Dive (dive.islam.museum), Zen Garden, Project Overworld, Nazaré Canyon, Be With Me, Survival Angler, Another Orb, Drift Network, Decorate the Nettle, Pine Temple (on itch.io), Wudang, Echoes of Velora, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
+Posy, Chongqing, Kiakia Dash, Wrongly Drawn, Compass Post, Rooftop Rally, the Romanian Museum of Inventors (wolfitway.com), TEB RUN, Photo Museum, Jensen Return, Kaukana, Earth Marquee, Holmstead, Pool Club Live (on wavedash.com), Fly (fly.teinum.no), One Fairway, Disc Unleashed, Daily Divot, Pardon Me, Jingxin Mountain Temple, Tropical Isle, Harmattan: Rapid Response, Sendline (on vibearcade.com), Novalith, Flokk Hunter, Banter Camp, 3D Frog Frenzy, Lost Egg Valley and Rift Hunter (on itch.io), Snooker Rivals, CatLife 3D, ALKALIO, Spring & Dune, Puttlandia, Isle of Maybe, Podium Rush, Taco Rush, Kamimichi, Mansion (mansion.technehaus.co), Rideloom, Highway 1, Seoulrama, Haikou Bay, San Francisco before 1906, Dive (dive.islam.museum), Zen Garden, Project Overworld, Nazaré Canyon, Be With Me, Survival Angler, Another Orb, Drift Network, Decorate the Nettle, Pine Temple (on itch.io), Wudang, Echoes of Velora, Airports 3D (SFO), VbRally, Rahwan, OpenCraft, A Quiet Temple, MathAtlas, the OpenStreetMap drive on getbutterfly.com, Open Racer, the Pageford library, Paper Wonderland, and the games on genex.games (Snowball, Midnight Apex) and on claude.ai artifacts (Mini Moto).
 
 Three refuse a frame but are MIT on GitHub, yet are too big for a world (200 MB and 10 MB a file since, `FILE_LIMITS` in
 `src/server/files.ts`) and need a Vite build: **False Earth** (momentchan/false-earth: an astronaut

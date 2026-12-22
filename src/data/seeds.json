@@ -5734,5 +5734,123 @@
       "author_url": "https://github.com/ammosu",
       "made_with": "three.js"
     }
+  },
+  {
+    "id": "aw-bellweather",
+    "name": "Bellweather",
+    "description": "Pad through a lantern-lit harbour town as Bramble the cat, over rooftops and along the canal, to bring home 30 skyfish, ring four wind bells and find what seven neighbours have lost.",
+    "kind": "external",
+    "external_url": "https://ryanbow230.com/bellweather/play/",
+    "source_url": "https://github.com/RyanBowie/bellweather/tree/main/play",
+    "author_name": "Ryan Bowen",
+    "tags": [
+      "game"
+    ],
+    "verified": false,
+    "featured": 63,
+    "thumb_url": "/seeds/aw-bellweather.webp",
+    "native": {
+      "license": "MIT"
+    },
+    "origin": {
+      "post_url": "https://aiarcade.games/play/bellweather",
+      "platform": "AI Arcade",
+      "posted_at": "2026-12-16",
+      "handle": "RyanBowie",
+      "author_url": "https://github.com/RyanBowie",
+      "made_with": "three.js"
+    }
+  },
+  {
+    "id": "aw-solstice",
+    "name": "Solstice",
+    "description": "Follow a stream through a sunset forest toward a great glowing orb, past a fawn that grazes and leaps the shallows and swallows darting between the trees, on foot or flying over the canopy.",
+    "kind": "external",
+    "external_url": "https://xuzhiming.github.io/Solstice/",
+    "source_url": "https://github.com/xuzhiming/Solstice",
+    "author_name": "xuzhiming",
+    "tags": [
+      "world"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/aw-solstice.webp",
+    "native": {},
+    "origin": {
+      "post_url": "https://github.com/xuzhiming/Solstice",
+      "platform": "github",
+      "posted_at": "2026-12-12",
+      "handle": "xuzhiming",
+      "author_url": "https://github.com/xuzhiming",
+      "made_with": "Blender and three.js"
+    }
+  },
+  {
+    "id": "ext-little-christmas-village",
+    "name": "A Little Christmas Village",
+    "description": "Wander a snowy Victorian village on Christmas Eve: light the tree in the square, make a card at the post office and ride the Christmas Express up the hill to the Nativity, while the villagers go about their evening.",
+    "kind": "external",
+    "external_url": "https://isravel.me/christmas-village/",
+    "author_name": "Isravel Raj",
+    "tags": [
+      "world"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/ext-little-christmas-village.webp",
+    "origin": {
+      "post_url": "https://discourse.threejs.org/t/a-little-christmas-village-an-explorable-victorian-village-in-three-js/99528",
+      "platform": "three.js forum",
+      "posted_at": "2026-12-21",
+      "handle": "Isravel",
+      "author_url": "https://isravel.me/",
+      "made_with": "three.js"
+    }
+  },
+  {
+    "id": "ext-stanford-campus-walk",
+    "name": "Stanford Campus Walk",
+    "description": "Walk Stanford's campus at dusk, from Palm Drive and the Oval to the Main Quad, Memorial Church, Hoover Tower and the Claw fountain in White Plaza, with a note on each place.",
+    "kind": "external",
+    "external_url": "https://walkstanford.com/",
+    "author_name": "Brian Hamachek",
+    "tags": [
+      "world"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/ext-stanford-campus-walk.webp",
+    "origin": {
+      "post_url": "https://news.ycombinator.com/item?id=50992202",
+      "platform": "hn",
+      "likes": 2,
+      "posted_at": "2026-12-21",
+      "handle": "brianhama",
+      "author_url": "https://walkstanford.com/",
+      "made_with": "three.js"
+    }
+  },
+  {
+    "id": "ext-kowloon-1989",
+    "name": "Kowloon Walled City 1989",
+    "description": "Watch Kowloon Walled City grow from a 1950s village into the world's densest neighbourhood and come down again in a two-minute film, then walk its lantern market, wet neon lanes, flats and rooftops as they were in 1989.",
+    "kind": "external",
+    "external_url": "https://danyiimp.github.io/astra-worlds-2026-kowloon-1989/r3/",
+    "source_url": "https://github.com/danyiimp/astra-worlds-2026-kowloon-1989",
+    "author_name": "Daniil Malai",
+    "tags": [
+      "world"
+    ],
+    "verified": false,
+    "featured": 62,
+    "thumb_url": "/seeds/ext-kowloon-1989.webp",
+    "origin": {
+      "post_url": "https://github.com/danyiimp/astra-worlds-2026-kowloon-1989",
+      "platform": "github",
+      "posted_at": "2026-12-20",
+      "handle": "danyiimp",
+      "author_url": "https://github.com/danyiimp",
+      "made_with": "three.js and React"
+    }
   }
 ]
