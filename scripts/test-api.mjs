@@ -1259,7 +1259,7 @@ async function run() {
 
   await section('Trending', async () => {
     // Paging through everything: no repeats, nothing skipped, stable while scores move.
-    const seen = [], embeds = [];
+    const seen = [], embeds = [], ends = [];
     let cursor;
     for (let i = 0; i < 40; i++) {
       const r = await request('GET', `/api/worlds?sort=trending&limit=7${cursor ? `&cursor=${cursor}` : ''}`);
@@ -1268,9 +1268,11 @@ async function run() {
       embeds.push(...r.json.worlds.filter((w) => w.kind === 'external'));
       cursor = r.json.nextCursor;
       if (!cursor) break;
+      ends.push(JSON.parse(Buffer.from(cursor, 'base64url').toString()).k[0]);
     }
     const all = await feed();
     check('trending pages cover the list exactly once', seen.length === new Set(seen).size && seen.length === all.length, { pages: seen.length, unique: new Set(seen).size, all: all.length });
+    check('…also where the database prints 15 digits, as Supabase does', ends.length > 0 && ends.every((k) => Number(k.toPrecision(15)) === k), ends.filter((k) => Number(k.toPrecision(15)) !== k).slice(0, 3));
     check('every embedded world comes with the address it plays from', embeds.length > 0 && embeds.every((w) => /^https?:/.test(w.externalUrl ?? '')), embeds.filter((w) => !w.externalUrl).map((w) => w.id));
     const first = (await request('GET', '/api/worlds?limit=100')).json.worlds.map((w) => w.id);
     check('Explore defaults to trending', first.length > 0 && JSON.stringify(first) === JSON.stringify(all.slice(0, first.length)));
