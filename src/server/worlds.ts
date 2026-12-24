@@ -1443,6 +1443,7 @@ function safeWebUrl(url: string | null | undefined): string | null {
 /**
  * An embedded world's address: a web address that isn't one of Orb's own. Embeds run with their
  * own origin (allow-same-origin), so one of Orb's pages in there would be Orb itself, unsandboxed.
+ * Orb's own on vercel.app are orbworld(s) and orb-…: not everything that starts with those letters.
  */
 function safeEmbedUrl(url: string | null | undefined): string | null {
   const safe = safeWebUrl(url);
@@ -1456,7 +1457,7 @@ function safeEmbedUrl(url: string | null | undefined): string | null {
       return '';
     }
   });
-  if (own.includes(host) || host === 'orbworlds.com' || host.endsWith('.orbworlds.com') || /^orb[\w-]*\.vercel\.app$/.test(host)) return null;
+  if (own.includes(host) || host === 'orbworlds.com' || host.endsWith('.orbworlds.com') || /^orb(worlds?)?(-[\w-]+)?\.vercel\.app$/.test(host)) return null;
   return safe;
 }
 

@@ -5852,5 +5852,25 @@
       "author_url": "https://github.com/danyiimp",
       "made_with": "three.js and React"
     }
+  },
+  {
+    "id": "ext-orbitfall",
+    "name": "Orbitfall",
+    "description": "One war, sky to sea: fly a fighter out of a dreadnought in orbit, punch down through the clouds, storm the beach and keep fighting underwater.",
+    "kind": "external",
+    "external_url": "https://orbitfall-alpha.vercel.app/",
+    "source_url": null,
+    "author_name": "ORBITFALL team",
+    "tags": [
+      "game",
+      "action",
+      "shooter"
+    ],
+    "verified": false,
+    "featured": 66,
+    "thumb_url": "/seeds/ext-orbitfall.webp",
+    "origin": {
+      "made_with": "three.js and Rapier"
+    }
   }
 ]

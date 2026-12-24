@@ -8,7 +8,7 @@
 export const CURATED_ORDER: readonly string[] = [
   'orb-craft', 'orb-wildbrush', 'orb-bedwars', 'orb-foxfire', 'ext-tiny-skies', 'aw-turbo-kart-rally',
   'orb-vampirez', 'ext-little-prince', 'ext-walden', 'ext-messenger', 'ext-choo-choo-world', 'aw-fall-line', 'ext-arkenfall', 'aw-verdant-forest', 'ext-cyber-city-orion', 'ext-little-alchemy', 'ext-sisyphus',
-  'ext-bruno-island', 'ext-claybound', 'aw-aimees-papercraft', 'aw-athenaion', 'ext-verdant', 'orb-runner', 'ext-clawd-rpg', 'ext-emberglade', 'orbitfall',
+  'ext-bruno-island', 'ext-claybound', 'aw-aimees-papercraft', 'aw-athenaion', 'ext-verdant', 'orb-runner', 'ext-clawd-rpg', 'ext-emberglade', 'ext-orbitfall',
   'ext-kanso', 'aw-sakura-realm', 'ext-surfd', 'aw-gogh-strike', 'aw-merge-conflict', 'ext-orb-farm', 'ext-komorebi', 'ext-susurrus', 'ext-tiny-planet', 'ext-beyond-fable',
   'orb-lanterns', 'orb-hangout', 'ext-villa-marea', 'aw-synthcity', 'aw-long-wind', 'orb-garden', 'ext-wrong-physics', 'ext-hexgl', 'ext-pelagic-ocean', 'ext-marble-blast',
   'ext-vesperfall', 'aw-silent-meridian', 'aw-last-courier', 'aw-monolith-wilds', 'aw-backroad-rally', 'aw-kaiju-dokan', 'orb-island',
