@@ -637,12 +637,12 @@ which fits the 100 MB Vercel's free plan takes (a tree whose clips the site does
 new project, needs a plan that takes them all at once).
 `node scripts/previews.mjs [id …]` records the looping video previews that the top worlds' cards play
 (`public/previews/`): 4 s loops at 1280×800 (the page drawn at twice its 640×400 size, so they stay sharp on
-high-density screens; the lead tile's Orbcraft at 2.5×). How each world is shot is set in the script; `QUICK=1` takes a few stills first, to check a shot.
+high-density screens; the two that lead, Orbitfall and Orbcraft, are 1600×1000). How each world is shot is set in the script; `QUICK=1` takes a few stills first, to check a shot.
 `node scripts/previews-from-post.mjs <id> <video> [start]` cuts one from its maker's own video instead (the
 one in their post; for X, `https://api.fxtwitter.com/<user>/status/<id>` lists its files), for worlds
-they filmed better than the recorder can play them here; `SHEET=1` shows stills with their times, to pick the start; `CROP=w:h:x:y` keeps part of the picture (past a video's own buttons) and `CRF=vp9,h264` sets its quality. A trailer that cuts every few seconds can still
+they filmed better than the recorder can play them here; `SHEET=1` shows stills with their times, to pick the start; `CROP=w:h:x:y` keeps part of the picture (past a video's own buttons), `CRF=vp9,h264` sets its quality and `SIZE=1600x1000` its size (the lead tile's, twice as wide as the others). A trailer that cuts every few seconds can still
 give one: join three or four of its clean shots (no text, menus or faces) with ffmpeg's `xfade`
-(fade, 0.4 s) into a file of about 6 s and cut the preview from that (Arkenfall, Messenger).
+(fade, 0.4 s) into a file of about 6 s and cut the preview from that (Arkenfall, Messenger, Orbitfall).
 
 To see how the builder does on a prompt, `node scripts/build-check.mjs "a cozy snow globe"` builds it
 on production the way a visitor would (`--base <url>` for another deployment) and saves screenshots

@@ -9,6 +9,7 @@
 //   seconds, with its time) to pick where the clip starts.
 //   CRF=44,30 … — [VP9, H.264] quality (default 40,27; higher is smaller), for a busy video that comes out large.
 //   CROP=w:h:x:y keeps only that part of the video (source pixels), for one with its own buttons or menus at the edges.
+//   SIZE=1600x1000 for the world that leads Explore: its tile is twice as wide as the others.
 //
 // A post on X: its video's address is in https://api.fxtwitter.com/<user>/status/<id> (media.videos).
 import { execFileSync } from 'node:child_process';
@@ -17,7 +18,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const W = 1280, H = 800, FPS = 30, SECONDS = 4, FADE = 0.6;
+const [W, H] = (process.env.SIZE || '1280x800').split('x').map(Number);
+const FPS = 30, SECONDS = 4, FADE = 0.6;
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const [id, src, startArg] = process.argv.slice(2);
 if (!id || !src) {

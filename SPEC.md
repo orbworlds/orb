@@ -592,8 +592,9 @@ order of the curated worlds (`src/lib/curation.ts` `CURATED_LEAD`), each maker's
 none shows twice among four neighbours. After them, every world by how much people play it: its
 plays, on a log scale so one hit doesn't bury the rest (1.5·ln(1 + plays)), likes and remixes
 counting a little (0.5·ln(1 + likes + 2·remixes)); Orb's order counts too (from 4 points for its
-first world down to 1 for its last; Orb's pick, `featured`, for a world outside it), so a curated
-world few have found yet still comes before one nobody has played; and a new world gets a small
+first world down to 1 for its last, and 1 for a world outside it that Orb picked, `featured`), so of
+worlds played as much, those in the order come first, and a curated world few have found yet still
+comes before one nobody has played; and a new world gets a small
 boost over its first days (at most 0.5), so its first players find it. Curated
 worlds that don't hold up are `hidden` in `src/data/seeds.json` (playable by link, listed only in the
 lab). Worlds made on Orb can be hidden too, from the lab (`/lab/<key>`: their links, "Hide from

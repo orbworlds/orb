@@ -1259,18 +1259,18 @@ async function run() {
 
   await section('Trending', async () => {
     // Paging through everything: no repeats, nothing skipped, stable while scores move.
-    const seen = [], embeds = [], ends = [];
+    const cards = [], ends = [];
     let cursor;
     for (let i = 0; i < 40; i++) {
       const r = await request('GET', `/api/worlds?sort=trending&limit=7${cursor ? `&cursor=${cursor}` : ''}`);
       if (r.status !== 200) { check('trending page loads', false, r.status); break; }
-      seen.push(...r.json.worlds.map((w) => w.id));
-      embeds.push(...r.json.worlds.filter((w) => w.kind === 'external'));
+      cards.push(...r.json.worlds);
       cursor = r.json.nextCursor;
       if (!cursor) break;
       ends.push(JSON.parse(Buffer.from(cursor, 'base64url').toString()).k[0]);
     }
     const all = await feed();
+    const seen = cards.map((w) => w.id), embeds = cards.filter((w) => w.kind === 'external');
     check('trending pages cover the list exactly once', seen.length === new Set(seen).size && seen.length === all.length, { pages: seen.length, unique: new Set(seen).size, all: all.length });
     check('…also where the database prints 15 digits, as Supabase does', ends.length > 0 && ends.every((k) => Number(k.toPrecision(15)) === k), ends.filter((k) => Number(k.toPrecision(15)) !== k).slice(0, 3));
     check('every embedded world comes with the address it plays from', embeds.length > 0 && embeds.every((w) => /^https?:/.test(w.externalUrl ?? '')), embeds.filter((w) => !w.externalUrl).map((w) => w.id));
@@ -1281,6 +1281,9 @@ async function run() {
     const present = curated.filter((id) => all.includes(id));
     const LEAD = Number(/CURATED_LEAD = (\d+)/.exec(curation)[1]);
     check('trending leads with Orb’s first picks (CURATED_LEAD), its first one first', present.length > LEAD && all[0] === present[0] && all.slice(0, LEAD).every((id) => curated.includes(id)), all.slice(0, 8));
+    // Worlds played as much (here: not at all): the ones in Orb's order, then the other curated ones.
+    const picked = cards.filter((w) => /^(ext|aw|orb)-/.test(w.id) && !w.plays && !w.likes && !w.forks).map((w) => curated.includes(w.id));
+    check('…and of the worlds nobody has played, its whole order comes before the other curated ones', picked.includes(true) && picked.includes(false) && picked.lastIndexOf(true) < picked.indexOf(false), { last: picked.lastIndexOf(true), other: picked.indexOf(false) });
     const top = (await request('GET', `/api/worlds?sort=trending&limit=${LEAD}`)).json.worlds.map((x) => x.authorName);
     check('…with no maker twice among four neighbours', top.length === LEAD && top.every((a, i) => !top.slice(Math.max(0, i - 3), i).includes(a)), top);
     const w = (await create(OWNER, { name: `Trend ${TOKEN}` })).json.world;

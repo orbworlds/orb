@@ -511,14 +511,15 @@ const heatBump = (by: number) =>
  * reshuffle). The first CURATED_LEAD of Orb's own order ($order: an array of ids, curatedOrder())
  * lead as they are; after them, how much people play each world: its plays, on a log scale so one
  * hit doesn't bury the rest, likes and remixes counting a little; Orb's order as a prior (4 for its
- * first world down to 1 for its last; Orb's pick, `featured`, for a world outside it), so a curated
- * world few have found yet still comes before one nobody has played; and for a new world's first
- * days a small boost, so its first players find it (not enough to pass the curated ones by itself).
+ * first world down to 1 for its last, and 1 for a world outside it that Orb picked, `featured`), so
+ * of worlds played as much, those in the order come first, and a curated world few have found yet
+ * still comes before one nobody has played; and for a new world's first days a small boost, so its
+ * first players find it (not enough to pass the curated ones by itself).
  * Rounded: a page's cursor carries the score as the database prints it, and Supabase's prints 15
  * digits, so near-equal worlds were listed twice or skipped where a page ended.
  */
 const trendExpr = (t: string, order: string) => `round(coalesce(1000000 - nullif(least(array_position(${order}::text[], w.id), ${CURATED_LEAD + 1}), ${CURATED_LEAD + 1}), (
-  coalesce(1 + 3 * (1 - (array_position(${order}::text[], w.id) - 1)::float8 / greatest(cardinality(${order}::text[]), 1)), least(4, 2 * ln(1 + greatest(w.featured, 0))))
+  coalesce(1 + 3 * (1 - (array_position(${order}::text[], w.id) - 1)::float8 / greatest(cardinality(${order}::text[]), 1)), least(1, greatest(w.featured, 0)))
   + 1.5 * ln(1 + w.plays)
   + 0.5 * ln(1 + w.likes + 2 * w.forks)
   + 0.5 * exp(-greatest(0, ${t} - extract(epoch from w.created_at)) / 172800)
